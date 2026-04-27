@@ -1,0 +1,209 @@
+import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { Wallet, Pact, ActivityEvent, LeaderboardEntry } from "./types";
+import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL } from "./pactEngine";
+
+type PactsContextType = {
+  wallet: Wallet | null;
+  pacts: Pact[];
+  activity: ActivityEvent[];
+  leaderboard: LeaderboardEntry[];
+  hasSeenOnboarding: boolean;
+  completeOnboarding: () => Promise<void>;
+  createPact: (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => Promise<void>;
+  checkIn: (pactId: string) => Promise<void>;
+  simulateTick: () => Promise<void>;
+  resetAll: () => Promise<void>;
+  isLoading: boolean;
+};
+
+const PactsContext = createContext<PactsContextType | null>(null);
+
+const STORAGE_KEY = "@streakstake_data";
+
+export function PactsProvider({ children }: { children: ReactNode }) {
+  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [pacts, setPacts] = useState<Pact[]>([]);
+  const [activity, setActivity] = useState<ActivityEvent[]>([]);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  const loadData = async () => {
+    try {
+      const dataStr = await AsyncStorage.getItem(STORAGE_KEY);
+      if (dataStr) {
+        const data = JSON.parse(dataStr);
+        setWallet(data.wallet);
+        setPacts(data.pacts || []);
+        setActivity(data.activity || []);
+        setLeaderboard(data.leaderboard || []);
+        setHasSeenOnboarding(data.hasSeenOnboarding || false);
+      } else {
+        // Seed initial data later
+      }
+    } catch (e) {
+      console.error("Failed to load data", e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const saveData = async (data: any) => {
+    try {
+      await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    } catch (e) {
+      console.error("Failed to save data", e);
+    }
+  };
+
+  const completeOnboarding = async () => {
+    const newWallet: Wallet = {
+      address: generateWalletAddress(),
+      balance: 5.0,
+      createdAt: Date.now(),
+    };
+    
+    // Seed demo pacts
+    const demoPacts: Pact[] = [
+      {
+        id: "demo-1",
+        partnerAddress: "0xabcdef1234567890abcdef1234567890abcdef12",
+        partnerName: "kemi.eth",
+        habit: "Gym 3x this week",
+        stakePerDay: 0.1,
+        durationDays: 14,
+        startDate: Date.now() - 4 * 86400000,
+        status: "active",
+        checkIns: { 1: { you: true, partner: true }, 2: { you: true, partner: true }, 3: { you: true, partner: true }, 4: { you: true, partner: true } },
+        currentDay: 5
+      },
+      {
+        id: "demo-2",
+        partnerAddress: "0x9876543210fedcba9876543210fedcba98765432",
+        partnerName: "marcus.mon",
+        habit: "Meditate 10 minutes daily",
+        stakePerDay: 0.05,
+        durationDays: 30,
+        startDate: Date.now() - 11 * 86400000,
+        status: "active",
+        checkIns: { 1: { you: true, partner: true }, 2: { you: true, partner: true }, 3: { you: true, partner: false }, 4: { you: true, partner: true }, 11: { you: true, partner: true } },
+        currentDay: 12
+      }
+    ];
+
+    const demoActivity: ActivityEvent[] = [
+      { id: "a1", pactId: "demo-1", type: "pact_created", timestamp: Date.now() - 4 * 86400000, message: "Pact created with kemi.eth" },
+      { id: "a2", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 8 * 86400000, message: "marcus.mon missed Meditate", amount: 0.05 }
+    ];
+
+    const demoLeaderboard: LeaderboardEntry[] = Array.from({ length: 15 }).map((_, i) => ({
+      rank: i + 1,
+      address: generateWalletAddress(),
+      name: `User ${i + 1}`,
+      value: Math.floor(Math.random() * 100),
+      label: "days"
+    }));
+
+    setWallet(newWallet);
+    setPacts(demoPacts);
+    setActivity(demoActivity);
+    setLeaderboard(demoLeaderboard);
+    setHasSeenOnboarding(true);
+
+    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, hasSeenOnboarding: true });
+  };
+
+  const createPact = async (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => {
+    const newPact: Pact = {
+      ...pact,
+      id: Math.random().toString(36).substr(2, 9),
+      status: "active",
+      checkIns: {},
+      currentDay: 1
+    };
+    
+    const newActivity: ActivityEvent = {
+      id: Math.random().toString(36).substr(2, 9),
+      pactId: newPact.id,
+      type: "pact_created",
+      timestamp: Date.now(),
+      message: `Pact created with ${pact.partnerName}`,
+      txHash: generateFakeTxHash()
+    };
+
+    const newPacts = [newPact, ...pacts];
+    const newActivities = [newActivity, ...activity];
+    
+    setPacts(newPacts);
+    setActivity(newActivities);
+    
+    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
+  };
+
+  const checkIn = async (pactId: string) => {
+    const pactIndex = pacts.findIndex(p => p.id === pactId);
+    if (pactIndex === -1) return;
+
+    const pact = pacts[pactIndex];
+    const currentDay = pact.currentDay;
+    
+    const updatedCheckIns = { ...pact.checkIns };
+    if (!updatedCheckIns[currentDay]) {
+      updatedCheckIns[currentDay] = { you: true, partner: false };
+    } else {
+      updatedCheckIns[currentDay].you = true;
+    }
+
+    const updatedPact = { ...pact, checkIns: updatedCheckIns };
+    const newPacts = [...pacts];
+    newPacts[pactIndex] = updatedPact;
+
+    const newActivity: ActivityEvent = {
+      id: Math.random().toString(36).substr(2, 9),
+      pactId: pact.id,
+      type: "check_in",
+      timestamp: Date.now(),
+      message: `Checked in: ${pact.habit}`,
+      txHash: generateFakeTxHash()
+    };
+
+    const newActivities = [newActivity, ...activity];
+
+    setPacts(newPacts);
+    setActivity(newActivities);
+
+    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
+  };
+
+  const simulateTick = async () => {
+    // Basic simulation logic
+  };
+
+  const resetAll = async () => {
+    await AsyncStorage.removeItem(STORAGE_KEY);
+    setWallet(null);
+    setPacts([]);
+    setActivity([]);
+    setLeaderboard([]);
+    setHasSeenOnboarding(false);
+  };
+
+  return (
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, resetAll, isLoading }}>
+      {children}
+    </PactsContext.Provider>
+  );
+}
+
+export function usePacts() {
+  const context = useContext(PactsContext);
+  if (!context) {
+    throw new Error("usePacts must be used within a PactsProvider");
+  }
+  return context;
+}

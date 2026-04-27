@@ -1,0 +1,101 @@
+**StreakStake** is the habit tracker from the original 8-app list — the one built on the insight that social shame doesn't work as an accountability mechanism, but losing real money to your friend does. Here is everything about it.
+
+---
+
+## The Core Problem It Solves
+
+Every habit tracking app in existence uses the same broken model: streaks, badges, and social pressure. Duolingo's owl, Snapchat's flame, Apple Fitness rings. They all work for about three weeks, then the dopamine wears off and the streak dies. The reason is psychological — your brain quickly learns that the "punishment" for missing a day is just a number going to zero on an app you can delete. There is no real consequence.
+
+StreakStake inserts a real financial consequence directly into the daily habit loop. When you stake 0.1 MON on "go to the gym 3x this week" and you miss it, that 0.1 MON automatically transfers to your accountability partner's wallet on Monad — no human in the middle, no "I'll pay you back," no trust required. The smart contract is the enforcer. This is the fundamental product insight: **accountability becomes trustless when enforced by code.**
+
+The secondary insight is social virality. "Day 89 — I just made $200 off my friend's Netflix binge streak" is a tweet that writes itself, because it has all three ingredients of a viral post: money, a relatable enemy (Netflix), and a specific number that makes it feel real.
+
+---
+
+## How the Product Actually Works
+
+A user opens StreakStake and creates a **Habit Pact** with at least one other person. A Pact has five components: the habit description ("meditate for 10 minutes every day"), the check-in method (self-report, or verified by an integration like Apple Health or Strava), the stake amount per day (minimum 0.001 MON, recommended 0.01–0.5 MON), the duration (7, 14, 30, 60, or 90 days), and the consequence routing (stake goes to the partner, or optionally to a charity wallet).
+
+Every day, both parties have a check-in window — by default, midnight to midnight in their local timezone. They tap "Done" in the app, which calls the `checkIn()` function on the smart contract. Chainlink Automation acts as the daily judge: at the end of each day it reads who checked in and who didn't, then executes the consequences automatically. If you checked in, your day's stake stays locked in escrow. If you didn't, your stake transfers immediately to your partner's wallet. At the end of the full Pact duration, all remaining escrow funds return to their owners.
+
+The **Protocol Reward** layer adds a positive incentive on top of the loss aversion. If both partners hit 100% of their check-ins for the full Pact duration, the protocol treasury pays out a small bonus — approximately 5% of their total staked amount — to both of them. This creates a cooperative dynamic alongside the competitive one: you want your partner to succeed too, because a perfect Pact earns you both extra MON.
+
+---
+
+## Smart Contract Architecture
+
+The contract at the heart of StreakStake is `HabitPact.sol`. It manages the full lifecycle from pact creation through daily settlements to final distribution. Here is the detailed state it holds and the functions that operate on it:
+
+**State structures.** A `Pact` struct stores: the two participant addresses, the habit description string, the stake per day in MON wei, the start timestamp, the duration in days, the check-in method enum (SELF_REPORT or VERIFIED), a mapping from day number to a bitmask of who checked in, the current day counter, a settled boolean, and a mapping from address to total amount owed back at the end.
+
+A `DailyRecord` mapping goes from pact ID to day number to a struct containing: timestamp of check-in for participant A, timestamp of check-in for participant B, and a boolean for whether that day has been settled. The settlement for each day is kept separate from the pact-level settlement to allow Chainlink to process them incrementally rather than in one huge gas spike at pact end.
+
+**Key functions.** `createPact(partner, habitDescription, stakePerDay, durationDays, checkInMethod)` — callable by either participant, creates the pact in a PENDING state and emits `PactCreated`. The partner must call `acceptPact(pactId)` within 24 hours to move it to ACTIVE, otherwise the pact expires and no funds are locked.
+
+`depositStake(pactId)` — both participants must call this before the pact starts, sending `stakePerDay * durationDays` MON. The contract holds both stakes in escrow. If either party fails to deposit within the grace period, the pact cancels and any deposited funds return.
+
+`checkIn(pactId)` — callable once per calendar day per participant. Records the check-in timestamp for that day. Emits `CheckInRecorded`. Importantly, this function is cheap — it only writes to a mapping, so the gas cost is minimal, keeping the daily habit of checking in frictionless.
+
+`settleDay(pactId, day)` — called by Chainlink Automation at the close of each day. Reads the DailyRecord for that day, determines who checked in and who didn't, and executes the transfer: missed participant's daily stake goes to their partner's claimable balance. Both checked in: both stakes stay in escrow. Neither checked in: both stakes transfer to each other (net zero, but the event still fires for the social feed).
+
+`finalizePact(pactId)` — called by Chainlink Automation when the duration ends. Releases all remaining escrow to participants, pays the protocol bonus if both hit 100%, marks the pact as SETTLED. Emits `PactFinalized` with the final breakdown.
+
+`claimWinnings(pactId)` — participants call this manually to sweep their claimable balance to their wallet. Could also be auto-swept on finalization.
+
+**Chainlink Automation integration.** StreakStake uses a time-based Chainlink Upkeep that triggers every 24 hours. The `checkUpkeep()` function returns true if any active pact has a day that is past its settlement window and hasn't been settled yet. The `performUpkeep()` function iterates through those pacts and calls `settleDay()` for each one. For scale, pacts are organized in a queue sorted by next settlement time so Chainlink doesn't have to scan the entire pact registry every day.
+
+**Oracle integration for verified habits.** For non-self-report habits like step counts, Chainlink Functions (not just Automation) is used. A JavaScript source script is stored on-chain that queries the Apple Health API or Google Fit API endpoint, reads the day's step count, compares it to the target, and returns a boolean. The `checkIn()` function for VERIFIED pacts calls `_requestVerification(pactId, day)` which triggers this Chainlink Functions request. The callback `fulfillVerification(requestId, response)` records the check-in if the oracle returns true. This makes the check-in trustless — neither partner can lie about whether they actually hit 10,000 steps.
+
+---
+
+## React Native App Design
+
+The app follows the same dark design system as SplitTable and VibeSend — `#080808` background, Monad purple (`#836EF9`) as the primary accent. But it has its own visual identity built around **streaks and fire**.
+
+**Home screen.** The top half shows your active pacts as a horizontal scroll of cards. Each card displays: your partner's avatar (generated from their wallet address using a deterministic color gradient), the habit name, current streak day (e.g., "Day 23 of 30"), today's check-in status (green checkmark if done, orange clock if pending, red X if window closing), and your running P&L — how much you've won or lost from this pact so far. The bottom half shows the global activity feed: recent check-ins and settlements from across the app, anonymized by short wallet address.
+
+**Pact creation flow.** Four screens with smooth transitions. Screen 1: habit description with suggested prompts ("Go to the gym", "Meditate", "Read for 30 minutes", "No social media after 9pm", "Wake up by 7am"). Screen 2: partner selection — search by ENS name, wallet address, or share a deep link. Screen 3: stake configurator with a slider for daily stake amount and a duration selector. A live preview shows "If you miss 5 days out of 30, you lose X MON." Screen 4: review and deposit — both parties see the final terms and each deposits their total stake in one transaction.
+
+**Check-in screen.** The daily ritual is designed to take under three seconds. Full-screen modal, big green button, Lottie fire animation plays on success, streak counter increments with a satisfying bounce animation. If it's a verified habit (steps, calories), the app reads from HealthKit/Google Fit automatically and the button says "Verify & Check In" instead of "Done."
+
+**Leaderboard.** Three tabs: Longest Active Streak (days without missing across all pacts), Biggest Single Pact Winner (most MON won from one partner), and Most Pacts Completed (discipline score). All leaderboard data is derived from on-chain events — no centralized database needed.
+
+**Push notifications.** Using Push Protocol (or alternatively Notifee for local notifications), the app sends: a morning reminder at a user-set time ("Don't forget to check in today — you have 8 hours left"), a 2-hour warning before the daily window closes, an instant notification when your partner misses a day and their stake transfers to you ("💰 Kemi missed today. 0.1 MON transferred to your wallet."), and a streak milestone celebration at 7, 14, 30, 60, 90 days.
+
+---
+
+## Why Monad Is Non-Negotiable Here
+
+At consumer scale — say 100,000 active users, each in an average of two pacts — StreakStake generates roughly 200,000 check-in transactions per day, plus 100,000 Chainlink settlement calls at midnight, plus 20,000–30,000 pact creation, deposit, and claim transactions. That is around 330,000 on-chain transactions every single day as a baseline.
+
+On Ethereum mainnet at current gas prices, a single check-in transaction costs $0.80–$2.00. At 200,000 check-ins per day, the gas burden on users is $160,000–$400,000 per day. The app is economically impossible. On a typical L2, gas is lower but the throughput caps and sequencer delays create a different problem: 200,000 transactions arriving in a 1-hour window around midnight (when streaks reset) cause congestion, failed transactions, and settlement delays that break the product's core promise of trustless automatic enforcement.
+
+Monad's parallel execution engine processes transactions from independent pacts simultaneously rather than sequentially. The midnight settlement spike — all those Chainlink calls executing at once — is not a spike to Monad's validator, it is just normal load. Transactions settle in 0.8 seconds. The per-transaction cost is a fraction of a cent. A daily check-in that costs the user $0.001 is psychologically invisible, which is essential — if checking in costs $0.50, people will skip it on days they're feeling lazy, which defeats the entire product.
+
+---
+
+## Viral Growth Mechanics
+
+The primary viral loop is **public shame and public glory**. When your partner misses a day and you win their stake, the app generates a shareable moment: a card showing the streak day, the habit, the amount won, and a Monad transaction link as proof. It is shareable to X/Instagram with one tap. "Day 47. Zara just lost 0.5 MON to me because she broke her 'no late night takeout' streak. I'm up 3.2 MON this month from this app 😭" — that is a post that generates replies, questions, and sign-ups.
+
+The secondary loop is **partner recruitment**. You cannot create a pact alone — you need a partner. Every new user must recruit at least one person before they can use the core product. This is structurally similar to how Wordle spread: you can't fully participate without involving someone else.
+
+The tertiary loop is **leaderboard FOMO**. The global leaderboard is public, sortable by streak length and MON won. Seeing someone on Day 89 with 12.4 MON won creates the same psychological pull as a Duolingo streak, but the number is real money, which makes it far more motivating. Someone at Day 89 is extremely unlikely to break their streak, which means they are also marketing the product every day just by existing on the leaderboard.
+
+---
+
+## Business Model
+
+The protocol takes a 2% fee on all stake settlements — specifically on the amount that transfers from loser to winner, not on the deposited escrow. On 100,000 active users staking an average of 0.1 MON/day, the daily volume is 10,000 MON. The 2% protocol fee is 200 MON/day, which at Monad's token price scales directly with adoption.
+
+A premium tier ("StreakStake Pro") unlocks: verified habit integrations (Apple Health, Strava, Spotify listening streaks, GitHub commit streaks), custom stake amounts above the free tier cap, multi-partner pacts (3–5 people in one pact, more complex consequence routing), charity routing (stake goes to a verified charity address instead of a partner), and historical analytics showing your win/loss rate across all pacts.
+
+Corporate wellness is a high-value B2B angle. Companies pay for employee wellness programs. StreakStake can sell a "Team Pact" product where a manager creates a department-wide pact (walk 8,000 steps daily, complete a training module, attend a standup) with the company itself funding the stake rewards rather than employees. The accountability mechanism is identical but the financial risk sits with the employer. A company paying $50/employee/month for a wellness program that actually has verifiable on-chain proof of habit completion is a strong enterprise pitch.
+
+---
+
+## Build Complexity and Timeline
+
+At 2–3 weeks estimated in the original list, StreakStake is one of the faster builds in the SplitVibe ecosystem because the UI surface area is small — essentially four main screens — and the contract logic, while more complex than a simple transfer, follows well-understood escrow patterns. The Chainlink integration is the highest-risk element technically, because testing time-based automation in a local development environment requires careful use of Anvil's time-manipulation features (`vm.warp`) and mocking the Chainlink Automation registry. That testing phase alone accounts for roughly 3–5 days of the build timeline.
+
+The recommended MVP scope for a first version is: self-report check-ins only (no Chainlink oracle for verification), two-person pacts only, fixed duration options of 7/14/30 days, no leaderboard (just personal stats), and manual claim of winnings. This ships the core value proposition with minimal surface area for bugs and gets real user feedback before adding the complexity of oracle verification and group pacts.

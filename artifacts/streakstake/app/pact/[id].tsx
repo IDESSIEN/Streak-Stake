@@ -1,0 +1,200 @@
+import React from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePacts } from "@/lib/PactsContext";
+import { useColors } from "@/hooks/useColors";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { generateAvatarGradient, computePactPnL } from "@/lib/pactEngine";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+
+export default function PactDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { pacts, activity } = usePacts();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const pact = pacts.find((p) => p.id === id);
+  
+  if (!pact) {
+    return (
+      <View style={[styles.container, { backgroundColor: colors.background, justifyContent: "center", alignItems: "center" }]}>
+        <Text style={{ color: colors.text }}>Pact not found</Text>
+      </View>
+    );
+  }
+
+  const pnl = computePactPnL(pact);
+  const [c1, c2] = generateAvatarGradient(pact.partnerAddress);
+  const pactActivity = activity.filter((a) => a.pactId === pact.id);
+  const todayCheckedIn = pact.checkIns[pact.currentDay]?.you;
+
+  // Generate 30-day grid data
+  const gridDays = Array.from({ length: pact.durationDays }).map((_, i) => {
+    const day = i + 1;
+    if (day > pact.currentDay) return "future";
+    if (day === pact.currentDay) {
+      if (pact.checkIns[day]?.you) return "done";
+      return "today";
+    }
+    const checkIn = pact.checkIns[day];
+    if (!checkIn) return "missed_both";
+    if (checkIn.you && checkIn.partner) return "done";
+    if (!checkIn.you) return "missed_you";
+    if (!checkIn.partner) return "missed_partner";
+    return "done";
+  });
+
+  return (
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 100 }}>
+        <LinearGradient
+          colors={[colors.primary + "22", colors.background]}
+          style={styles.hero}
+        >
+          <View style={styles.heroTop}>
+            <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
+              <Feather name="arrow-left" size={24} color={colors.text} />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.heroContent}>
+            <LinearGradient colors={[c1, c2]} style={styles.avatar} />
+            <Text style={[styles.habitName, { color: colors.text }]}>{pact.habit}</Text>
+            <Text style={[styles.partnerName, { color: colors.mutedForeground }]}>with {pact.partnerName}</Text>
+            
+            <View style={styles.streakBadge}>
+              <Ionicons name="flame" size={20} color={colors.accent} />
+              <Text style={[styles.streakText, { color: colors.text }]}>Day {pact.currentDay} / {pact.durationDays}</Text>
+            </View>
+          </View>
+        </LinearGradient>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Progress</Text>
+          <View style={styles.gridContainer}>
+            {gridDays.map((status, index) => {
+              let bg = colors.card;
+              let border = colors.border;
+              if (status === "done") { bg = colors.primary; border = colors.primary; }
+              else if (status === "missed_you") { bg = colors.destructive; border = colors.destructive; }
+              else if (status === "missed_partner") { bg = colors.accent; border = colors.accent; }
+              else if (status === "missed_both") { bg = colors.muted; border = colors.border; }
+              else if (status === "today") { bg = colors.card; border = colors.primary; }
+
+              return (
+                <View key={index} style={styles.gridCellWrapper}>
+                  <View style={[styles.gridCell, { backgroundColor: bg, borderColor: border }]} />
+                  <Text style={[styles.gridDayLabel, { color: colors.mutedForeground }]}>{index + 1}</Text>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>P&L</Text>
+          <View style={[styles.pnlCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.pnlRow}>
+              <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]}>Total Staked</Text>
+              <Text style={[styles.pnlValue, { color: colors.text }]}>{(pact.stakePerDay * pact.durationDays).toFixed(2)} MON</Text>
+            </View>
+            <View style={styles.pnlRow}>
+              <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]}>Daily Rate</Text>
+              <Text style={[styles.pnlValue, { color: colors.text }]}>{pact.stakePerDay} MON</Text>
+            </View>
+            <View style={[styles.pnlDivider, { backgroundColor: colors.border }]} />
+            <View style={styles.pnlRow}>
+              <Text style={[styles.pnlLabel, { color: colors.text, fontFamily: "Inter_600SemiBold" }]}>Net P&L</Text>
+              <Text style={[styles.pnlTotal, { color: pnl >= 0 ? colors.primary : colors.destructive }]}>
+                {pnl > 0 ? "+" : ""}{pnl.toFixed(2)} MON
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Activity</Text>
+          {pactActivity.length === 0 ? (
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No activity yet.</Text>
+          ) : (
+            pactActivity.map((act) => (
+              <View key={act.id} style={styles.activityItem}>
+                <View style={[styles.activityIcon, { backgroundColor: colors.secondary }]}>
+                  <Feather name={act.type.includes('missed') ? "x" : "check"} size={16} color={act.type.includes('missed') ? colors.destructive : colors.primary} />
+                </View>
+                <View style={styles.activityContent}>
+                  <Text style={[styles.activityMsg, { color: colors.text }]}>{act.message}</Text>
+                  <Text style={[styles.activityTime, { color: colors.mutedForeground }]}>Recently</Text>
+                </View>
+                {act.amount && (
+                  <Text style={[styles.activityAmount, { color: colors.accent }]}>
+                    {act.amount > 0 ? "+" : ""}{act.amount} MON
+                  </Text>
+                )}
+              </View>
+            ))
+          )}
+        </View>
+      </ScrollView>
+
+      {!todayCheckedIn && (
+        <View style={[styles.ctaContainer, { paddingBottom: insets.bottom || 20 }]}>
+          <TouchableOpacity
+            style={styles.ctaBtnWrapper}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              router.push(`/check-in/${pact.id}`);
+            }}
+          >
+            <LinearGradient
+              colors={[colors.primary, "#6B4FE8"]}
+              style={styles.ctaBtn}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Text style={styles.ctaBtnText}>CHECK IN NOW</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  hero: { paddingTop: 60, paddingBottom: 40, paddingHorizontal: 20 },
+  heroTop: { marginBottom: 20 },
+  backBtn: { width: 40, height: 40, justifyContent: "center" },
+  heroContent: { alignItems: "center" },
+  avatar: { width: 80, height: 80, borderRadius: 40, marginBottom: 16 },
+  habitName: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", marginBottom: 4 },
+  partnerName: { fontSize: 16, fontFamily: "Inter_400Regular", marginBottom: 16 },
+  streakBadge: { flexDirection: "row", alignItems: "center", backgroundColor: "#1a1a1f", paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, gap: 8 },
+  streakText: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  section: { paddingHorizontal: 20, marginBottom: 32 },
+  sectionTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 16 },
+  gridContainer: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  gridCellWrapper: { alignItems: "center", width: "12%" },
+  gridCell: { width: 32, height: 32, borderRadius: 8, borderWidth: 1, marginBottom: 4 },
+  gridDayLabel: { fontSize: 10, fontFamily: "Inter_500Medium" },
+  pnlCard: { padding: 20, borderRadius: 16, borderWidth: 1 },
+  pnlRow: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8 },
+  pnlLabel: { fontSize: 15, fontFamily: "Inter_500Medium" },
+  pnlValue: { fontSize: 15, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  pnlDivider: { height: 1, marginVertical: 8 },
+  pnlTotal: { fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  activityItem: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#1f1f24", gap: 12 },
+  activityIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  activityContent: { flex: 1 },
+  activityMsg: { fontSize: 15, fontFamily: "Inter_500Medium", marginBottom: 2 },
+  activityTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  activityAmount: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  ctaContainer: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingTop: 20, backgroundColor: "#080808" },
+  ctaBtnWrapper: { width: "100%" },
+  ctaBtn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },
+  ctaBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
+});

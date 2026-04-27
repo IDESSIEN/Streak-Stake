@@ -1,0 +1,181 @@
+import React from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { usePacts } from "@/lib/PactsContext";
+import { useColors } from "@/hooks/useColors";
+import { Feather } from "@expo/vector-icons";
+import { shortenAddress, generateAvatarGradient, computePactPnL } from "@/lib/pactEngine";
+import { LinearGradient } from "expo-linear-gradient";
+import * as Haptics from "expo-haptics";
+import * as Clipboard from "expo-clipboard";
+
+export default function ProfileScreen() {
+  const { wallet, pacts, resetAll } = usePacts();
+  const colors = useColors();
+  const insets = useSafeAreaInsets();
+
+  if (!wallet) return null;
+
+  const handleCopy = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Clipboard.setStringAsync(wallet.address);
+    // Simple visual feedback could be added here
+  };
+
+  const handleReset = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    Alert.alert("Reset Wallet?", "This will delete all your simulated data.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Reset", style: "destructive", onPress: resetAll },
+    ]);
+  };
+
+  const completedPacts = pacts.filter(p => p.status === "completed").length;
+  const totalWon = pacts.reduce((acc, pact) => acc + computePactPnL(pact), 0);
+  const currentStreak = pacts.reduce((acc, pact) => acc + pact.currentDay, 0); // Simplified metric
+
+  const [c1, c2] = generateAvatarGradient(wallet.address);
+
+  return (
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 100 }}
+    >
+      <View style={styles.header}>
+        <Text style={[styles.title, { color: colors.text }]}>Profile</Text>
+      </View>
+
+      <View style={[styles.walletCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        <View style={styles.walletHeader}>
+          <LinearGradient colors={[c1, c2]} style={styles.avatarLarge} />
+          <View style={styles.walletInfo}>
+            <Text style={[styles.walletLabel, { color: colors.mutedForeground }]}>Monad Wallet</Text>
+            <TouchableOpacity style={styles.addressRow} onPress={handleCopy}>
+              <Text style={[styles.address, { color: colors.text }]}>{shortenAddress(wallet.address)}</Text>
+              <Feather name="copy" size={14} color={colors.mutedForeground} />
+            </TouchableOpacity>
+          </View>
+        </View>
+        <View style={styles.balanceRow}>
+          <Text style={[styles.balanceLabel, { color: colors.mutedForeground }]}>Balance</Text>
+          <Text style={[styles.balance, { color: colors.text }]}>{wallet.balance.toFixed(3)} MON</Text>
+        </View>
+      </View>
+
+      <View style={styles.statsGrid}>
+        <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.statValue, { color: colors.text }]}>{completedPacts}</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Completed</Text>
+        </View>
+        <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.statValue, { color: colors.text }]}>{currentStreak}</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Total Streak</Text>
+        </View>
+        <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.statValue, { color: totalWon >= 0 ? colors.primary : colors.destructive }]}>
+            {totalWon > 0 ? "+" : ""}{totalWon.toFixed(2)}
+          </Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Net MON</Text>
+        </View>
+        <View style={[styles.statBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.statValue, { color: colors.text }]}>74%</Text>
+          <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Win Rate</Text>
+        </View>
+      </View>
+
+      <TouchableOpacity 
+        style={styles.shareButton}
+        onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+      >
+        <LinearGradient 
+          colors={[colors.primary, "#6B4FE8"]} 
+          style={styles.shareGradient}
+          start={{x:0,y:0}} end={{x:1,y:0}}
+        >
+          <Feather name="twitter" size={20} color="#fff" />
+          <Text style={styles.shareText}>Share Stats</Text>
+        </LinearGradient>
+      </TouchableOpacity>
+
+      <View style={styles.settingsSection}>
+        <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Settings</Text>
+        
+        <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]}>
+          <Feather name="bell" size={20} color={colors.text} />
+          <Text style={[styles.settingText, { color: colors.text }]}>Notifications</Text>
+          <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]}>
+          <Feather name="clock" size={20} color={colors.text} />
+          <Text style={[styles.settingText, { color: colors.text }]}>Default Check-in Time</Text>
+          <Text style={[styles.settingValue, { color: colors.mutedForeground }]}>9:00 PM</Text>
+          <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
+        </TouchableOpacity>
+
+        <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]} onPress={handleReset}>
+          <Feather name="trash-2" size={20} color={colors.destructive} />
+          <Text style={[styles.settingText, { color: colors.destructive }]}>Reset Wallet</Text>
+        </TouchableOpacity>
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: 20, marginBottom: 24 },
+  title: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  walletCard: {
+    marginHorizontal: 20,
+    padding: 24,
+    borderRadius: 20,
+    borderWidth: 1,
+    marginBottom: 24,
+  },
+  walletHeader: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
+  avatarLarge: { width: 64, height: 64, borderRadius: 16, marginRight: 16 },
+  walletInfo: { flex: 1, justifyContent: "center" },
+  walletLabel: { fontSize: 14, fontFamily: "Inter_500Medium", marginBottom: 4 },
+  addressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  address: { fontSize: 16, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  balanceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
+  balanceLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  balance: { fontSize: 28, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  statsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    paddingHorizontal: 20,
+    gap: 12,
+    marginBottom: 24,
+  },
+  statBox: {
+    width: "48%",
+    padding: 20,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: "center",
+  },
+  statValue: { fontSize: 24, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  statLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  shareButton: { marginHorizontal: 20, marginBottom: 32 },
+  shareGradient: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+    borderRadius: 16,
+    gap: 12,
+  },
+  shareText: { color: "#fff", fontFamily: "Inter_600SemiBold", fontSize: 16 },
+  settingsSection: { paddingHorizontal: 20 },
+  sectionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", marginBottom: 8, marginLeft: 4 },
+  settingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  settingText: { flex: 1, marginLeft: 12, fontSize: 16, fontFamily: "Inter_500Medium" },
+  settingValue: { fontSize: 14, fontFamily: "Inter_400Regular", marginRight: 8 },
+});

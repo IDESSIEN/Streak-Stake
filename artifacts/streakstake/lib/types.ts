@@ -1,0 +1,47 @@
+export type Wallet = {
+  address: string;
+  balance: number;
+  createdAt: number;
+};
+
+export type PactStatus = "pending" | "active" | "completed" | "failed";
+
+export type Pact = {
+  id: string;
+  partnerAddress: string;
+  partnerName: string;
+  habit: string;
+  stakePerDay: number;
+  durationDays: number;
+  startDate: number;
+  status: PactStatus;
+  checkIns: Record<number, { you: boolean; partner: boolean }>;
+  currentDay: number;
+};
+
+export type ActivityEventType =
+  | "check_in"
+  | "partner_check_in"
+  | "partner_missed"
+  | "you_missed"
+  | "pact_created"
+  | "milestone"
+  | "pact_complete";
+
+export type ActivityEvent = {
+  id: string;
+  pactId: string;
+  type: ActivityEventType;
+  timestamp: number;
+  message: string;
+  amount?: number;
+  txHash?: string;
+};
+
+export type LeaderboardEntry = {
+  rank: number;
+  address: string;
+  name: string;
+  value: number;
+  label: string;
+};
