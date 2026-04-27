@@ -28,8 +28,25 @@ export default function PactDetailScreen() {
 
   const pnl = computePactPnL(pact);
   const [c1, c2] = generateAvatarGradient(pact.partnerAddress);
+  const [yc1, yc2] = generateAvatarGradient("you-" + pact.id);
   const pactActivity = activity.filter((a) => a.pactId === pact.id);
   const todayCheckedIn = pact.checkIns[pact.currentDay]?.you;
+
+  const settledDays = Math.max(0, pact.currentDay - 1);
+  let yourHits = 0;
+  let partnerHits = 0;
+  for (let d = 1; d <= settledDays; d++) {
+    const c = pact.checkIns[d];
+    if (c?.you) yourHits++;
+    if (c?.partner) partnerHits++;
+  }
+  const yourMisses = settledDays - yourHits;
+  const partnerMisses = settledDays - partnerHits;
+  const yourGain = partnerMisses * pact.stakePerDay;
+  const yourLoss = yourMisses * pact.stakePerDay;
+  const maxHits = Math.max(1, yourHits, partnerHits);
+  const youAhead = yourHits > partnerHits;
+  const tied = yourHits === partnerHits;
 
   // Generate 30-day grid data
   const gridDays = Array.from({ length: pact.durationDays }).map((_, i) => {
@@ -90,6 +107,75 @@ export default function PactDetailScreen() {
                 </View>
               );
             })}
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.rivalryHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Head to Head</Text>
+            <View style={[
+              styles.statusPill,
+              { backgroundColor: tied ? colors.muted : (youAhead ? colors.primary + "33" : colors.destructive + "33") },
+            ]}>
+              <Text style={[
+                styles.statusPillText,
+                { color: tied ? colors.mutedForeground : (youAhead ? colors.primary : colors.destructive) },
+              ]}>
+                {tied ? "TIED" : (youAhead ? "YOU LEAD" : "BEHIND")}
+              </Text>
+            </View>
+          </View>
+
+          <View style={[styles.rivalryCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.rivalryRow}>
+              <LinearGradient colors={[yc1, yc2]} style={styles.rivalryAvatar} />
+              <View style={styles.rivalryBarCol}>
+                <View style={styles.rivalryNameRow}>
+                  <Text style={[styles.rivalryName, { color: colors.text }]}>You</Text>
+                  <Text style={[styles.rivalryHits, { color: colors.text }]}>{yourHits}<Text style={[styles.rivalrySlash, { color: colors.mutedForeground }]}>/{settledDays}</Text></Text>
+                </View>
+                <View style={[styles.rivalryBarTrack, { backgroundColor: colors.muted }]}>
+                  <View style={[styles.rivalryBarFill, { width: `${(yourHits / maxHits) * 100}%`, backgroundColor: colors.primary }]} />
+                </View>
+                <Text style={[styles.rivalrySub, { color: colors.mutedForeground }]}>
+                  {yourMisses} missed · -{yourLoss.toFixed(2)} MON
+                </Text>
+              </View>
+            </View>
+
+            <View style={styles.vsDivider}>
+              <View style={[styles.vsLine, { backgroundColor: colors.border }]} />
+              <Text style={[styles.vsText, { color: colors.mutedForeground }]}>VS</Text>
+              <View style={[styles.vsLine, { backgroundColor: colors.border }]} />
+            </View>
+
+            <View style={styles.rivalryRow}>
+              <LinearGradient colors={[c1, c2]} style={styles.rivalryAvatar} />
+              <View style={styles.rivalryBarCol}>
+                <View style={styles.rivalryNameRow}>
+                  <Text style={[styles.rivalryName, { color: colors.text }]}>{pact.partnerName}</Text>
+                  <Text style={[styles.rivalryHits, { color: colors.text }]}>{partnerHits}<Text style={[styles.rivalrySlash, { color: colors.mutedForeground }]}>/{settledDays}</Text></Text>
+                </View>
+                <View style={[styles.rivalryBarTrack, { backgroundColor: colors.muted }]}>
+                  <View style={[styles.rivalryBarFill, { width: `${(partnerHits / maxHits) * 100}%`, backgroundColor: colors.accent }]} />
+                </View>
+                <Text style={[styles.rivalrySub, { color: colors.mutedForeground }]}>
+                  {partnerMisses} missed · +{yourGain.toFixed(2)} MON to you
+                </Text>
+              </View>
+            </View>
+
+            <View style={[styles.transferRow, { borderTopColor: colors.border }]}>
+              <View style={styles.transferCol}>
+                <Text style={[styles.transferLabel, { color: colors.mutedForeground }]}>You earned</Text>
+                <Text style={[styles.transferValue, { color: colors.primary }]}>+{yourGain.toFixed(2)}</Text>
+              </View>
+              <Feather name="repeat" size={18} color={colors.mutedForeground} />
+              <View style={styles.transferCol}>
+                <Text style={[styles.transferLabel, { color: colors.mutedForeground }]}>You paid</Text>
+                <Text style={[styles.transferValue, { color: colors.destructive }]}>-{yourLoss.toFixed(2)}</Text>
+              </View>
+            </View>
           </View>
         </View>
 
@@ -197,4 +283,25 @@ const styles = StyleSheet.create({
   ctaBtnWrapper: { width: "100%" },
   ctaBtn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },
   ctaBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
+  rivalryHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
+  statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
+  statusPillText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  rivalryCard: { padding: 20, borderRadius: 16, borderWidth: 1 },
+  rivalryRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  rivalryAvatar: { width: 44, height: 44, borderRadius: 22 },
+  rivalryBarCol: { flex: 1 },
+  rivalryNameRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline", marginBottom: 8 },
+  rivalryName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
+  rivalryHits: { fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  rivalrySlash: { fontSize: 14, fontFamily: "Inter_500Medium" },
+  rivalryBarTrack: { height: 10, borderRadius: 5, overflow: "hidden", marginBottom: 6 },
+  rivalryBarFill: { height: "100%", borderRadius: 5 },
+  rivalrySub: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  vsDivider: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 16 },
+  vsLine: { flex: 1, height: 1 },
+  vsText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 2 },
+  transferRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-around", marginTop: 18, paddingTop: 16, borderTopWidth: 1 },
+  transferCol: { alignItems: "center", flex: 1 },
+  transferLabel: { fontSize: 11, fontFamily: "Inter_500Medium", letterSpacing: 0.5, marginBottom: 4 },
+  transferValue: { fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 });
