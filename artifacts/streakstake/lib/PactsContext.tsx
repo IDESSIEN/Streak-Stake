@@ -17,6 +17,8 @@ type PactsContextType = {
   isLoading: boolean;
   pendingWin: PartnerMissEvent | null;
   dismissPendingWin: () => void;
+  pendingMilestone: MilestoneEvent | null;
+  dismissPendingMilestone: () => void;
 };
 
 export type PartnerMissEvent = {
@@ -27,6 +29,17 @@ export type PartnerMissEvent = {
   day: number;
   txHash: string;
 };
+
+export type MilestoneEvent = {
+  pactId: string;
+  habit: string;
+  partnerName: string;
+  day: number;
+  durationDays: number;
+  totalEarned: number;
+};
+
+const MILESTONE_DAYS = [7, 14, 21, 30];
 
 const PactsContext = createContext<PactsContextType | null>(null);
 
@@ -40,6 +53,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [pendingWin, setPendingWin] = useState<PartnerMissEvent | null>(null);
+  const [pendingMilestone, setPendingMilestone] = useState<MilestoneEvent | null>(null);
   const [lastTickAt, setLastTickAt] = useState<number>(0);
 
   useEffect(() => {
@@ -57,6 +71,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   }, [isLoading, hasSeenOnboarding, wallet, pacts.length]);
 
   const dismissPendingWin = () => setPendingWin(null);
+  const dismissPendingMilestone = () => setPendingMilestone(null);
 
   const loadData = async () => {
     try {
@@ -181,7 +196,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     if (!updatedCheckIns[currentDay]) {
       updatedCheckIns[currentDay] = { you: true, partner: false };
     } else {
-      updatedCheckIns[currentDay].you = true;
+      updatedCheckIns[currentDay] = { ...updatedCheckIns[currentDay], you: true };
     }
 
     const updatedPact = { ...pact, checkIns: updatedCheckIns };
@@ -197,12 +212,35 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       txHash: generateFakeTxHash()
     };
 
-    const newActivities = [newActivity, ...activity];
+    const newActivities: ActivityEvent[] = [newActivity];
+
+    const isMilestone = MILESTONE_DAYS.includes(currentDay) && currentDay <= pact.durationDays;
+    if (isMilestone) {
+      const totalEarned = computePactPnL(updatedPact);
+      const milestoneActivity: ActivityEvent = {
+        id: Math.random().toString(36).substr(2, 9),
+        pactId: pact.id,
+        type: "milestone",
+        timestamp: Date.now(),
+        message: `${currentDay}-day streak on ${pact.habit}`,
+      };
+      newActivities.unshift(milestoneActivity);
+      setPendingMilestone({
+        pactId: pact.id,
+        habit: pact.habit,
+        partnerName: pact.partnerName,
+        day: currentDay,
+        durationDays: pact.durationDays,
+        totalEarned: Math.max(0, totalEarned),
+      });
+    }
+
+    const updatedActivity = [...newActivities, ...activity];
 
     setPacts(newPacts);
-    setActivity(newActivities);
+    setActivity(updatedActivity);
 
-    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding });
   };
 
   const simulateTick = async (): Promise<PartnerMissEvent[]> => {
@@ -277,7 +315,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, resetAll, isLoading, pendingWin, dismissPendingWin }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
       {children}
     </PactsContext.Provider>
   );

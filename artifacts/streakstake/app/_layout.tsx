@@ -14,6 +14,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { MilestoneModal } from "@/components/MilestoneModal";
 import { PactsProvider, usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 
@@ -41,20 +42,23 @@ function RootLayoutNav() {
   }, [hasSeenOnboarding, isLoading, segments]);
 
   return (
-    <Stack
-      screenOptions={{
-        headerBackTitle: "Back",
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-        contentStyle: { backgroundColor: colors.background },
-      }}
-    >
-      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="pact/[id]" options={{ title: "Pact Details", headerBackTitle: "Back" }} />
-      <Stack.Screen name="create" options={{ presentation: "modal", headerShown: false }} />
-      <Stack.Screen name="check-in/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
-    </Stack>
+    <>
+      <Stack
+        screenOptions={{
+          headerBackTitle: "Back",
+          headerStyle: { backgroundColor: colors.background },
+          headerTintColor: colors.text,
+          contentStyle: { backgroundColor: colors.background },
+        }}
+      >
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="pact/[id]" options={{ title: "Pact Details", headerBackTitle: "Back" }} />
+        <Stack.Screen name="create" options={{ presentation: "modal", headerShown: false }} />
+        <Stack.Screen name="check-in/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
+      </Stack>
+      <MilestoneModal />
+    </>
   );
 }
 
