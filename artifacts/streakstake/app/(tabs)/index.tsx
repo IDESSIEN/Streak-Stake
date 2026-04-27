@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
@@ -7,9 +7,10 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
+import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from "react-native-reanimated";
 
 export default function HomeScreen() {
-  const { wallet, pacts, activity, simulateTick } = usePacts();
+  const { wallet, pacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -30,6 +31,16 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {pendingWin && (
+        <WinBanner
+          partnerName={pendingWin.partnerName}
+          habit={pendingWin.habit}
+          amount={pendingWin.amount}
+          topInset={insets.top + 12}
+          onDismiss={dismissPendingWin}
+          colors={colors}
+        />
+      )}
       <ScrollView
         contentContainerStyle={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 100 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
@@ -113,6 +124,119 @@ export default function HomeScreen() {
     </View>
   );
 }
+
+function WinBanner({
+  partnerName,
+  habit,
+  amount,
+  topInset,
+  onDismiss,
+  colors,
+}: {
+  partnerName: string;
+  habit: string;
+  amount: number;
+  topInset: number;
+  onDismiss: () => void;
+  colors: ReturnType<typeof useColors>;
+}) {
+  const translateY = useSharedValue(-200);
+  const opacity = useSharedValue(0);
+
+  React.useEffect(() => {
+    translateY.value = withSpring(0, { damping: 14, stiffness: 120 });
+    opacity.value = withTiming(1, { duration: 220 });
+    if (Platform.OS !== "web") {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    const t = setTimeout(() => {
+      translateY.value = withTiming(-220, { duration: 280 });
+      opacity.value = withTiming(0, { duration: 260 }, (finished) => {
+        if (finished) runOnJS(onDismiss)();
+      });
+    }, 4200);
+    return () => clearTimeout(t);
+  }, []);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+    opacity: opacity.value,
+  }));
+
+  return (
+    <Animated.View
+      style={[
+        bannerStyles.wrap,
+        { top: topInset },
+        style,
+      ]}
+      pointerEvents="box-none"
+    >
+      <TouchableOpacity activeOpacity={0.92} onPress={onDismiss} style={bannerStyles.touch}>
+        <LinearGradient
+          colors={[colors.accent, "#E9531C"]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+          style={bannerStyles.banner}
+        >
+          <View style={bannerStyles.iconBubble}>
+            <Ionicons name="flame" size={22} color="#fff" />
+          </View>
+          <View style={bannerStyles.textCol}>
+            <Text style={bannerStyles.title}>{partnerName} missed a day</Text>
+            <Text style={bannerStyles.subtitle} numberOfLines={1}>
+              {habit}
+            </Text>
+          </View>
+          <View style={bannerStyles.amountPill}>
+            <Text style={bannerStyles.amountText}>+{amount.toFixed(2)} MON</Text>
+          </View>
+        </LinearGradient>
+      </TouchableOpacity>
+    </Animated.View>
+  );
+}
+
+const bannerStyles = StyleSheet.create({
+  wrap: {
+    position: "absolute",
+    left: 16,
+    right: 16,
+    zIndex: 50,
+  },
+  touch: { width: "100%" },
+  banner: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+    borderRadius: 18,
+    gap: 12,
+    shadowColor: "#FF6B35",
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 10,
+  },
+  iconBubble: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0,0,0,0.22)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  textCol: { flex: 1 },
+  title: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 15 },
+  subtitle: { color: "rgba(255,255,255,0.85)", fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 2 },
+  amountPill: {
+    backgroundColor: "rgba(0,0,0,0.28)",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  amountText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 14 },
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

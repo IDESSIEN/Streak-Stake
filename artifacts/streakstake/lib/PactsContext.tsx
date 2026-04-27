@@ -12,9 +12,20 @@ type PactsContextType = {
   completeOnboarding: () => Promise<void>;
   createPact: (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => Promise<void>;
   checkIn: (pactId: string) => Promise<void>;
-  simulateTick: () => Promise<void>;
+  simulateTick: () => Promise<PartnerMissEvent[]>;
   resetAll: () => Promise<void>;
   isLoading: boolean;
+  pendingWin: PartnerMissEvent | null;
+  dismissPendingWin: () => void;
+};
+
+export type PartnerMissEvent = {
+  pactId: string;
+  partnerName: string;
+  habit: string;
+  amount: number;
+  day: number;
+  txHash: string;
 };
 
 const PactsContext = createContext<PactsContextType | null>(null);
@@ -28,10 +39,24 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [pendingWin, setPendingWin] = useState<PartnerMissEvent | null>(null);
+  const [lastTickAt, setLastTickAt] = useState<number>(0);
 
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (!isLoading && hasSeenOnboarding && wallet && pacts.length > 0) {
+      const now = Date.now();
+      if (now - lastTickAt > 8000) {
+        setLastTickAt(now);
+        simulateTick();
+      }
+    }
+  }, [isLoading, hasSeenOnboarding, wallet, pacts.length]);
+
+  const dismissPendingWin = () => setPendingWin(null);
 
   const loadData = async () => {
     try {
@@ -180,8 +205,66 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
   };
 
-  const simulateTick = async () => {
-    // Basic simulation logic
+  const simulateTick = async (): Promise<PartnerMissEvent[]> => {
+    if (!wallet || pacts.length === 0) return [];
+
+    const wins: PartnerMissEvent[] = [];
+    const updatedPacts = pacts.map((pact) => {
+      if (pact.status !== "active") return pact;
+      if (Math.random() > 0.45) return pact;
+
+      const missDay = Math.max(1, pact.currentDay - 1);
+      const existing = pact.checkIns[missDay];
+      if (existing && existing.partner === false) return pact;
+
+      const updatedCheckIns = {
+        ...pact.checkIns,
+        [missDay]: { you: existing?.you ?? true, partner: false },
+      };
+
+      wins.push({
+        pactId: pact.id,
+        partnerName: pact.partnerName,
+        habit: pact.habit,
+        amount: pact.stakePerDay,
+        day: missDay,
+        txHash: generateFakeTxHash(),
+      });
+
+      return { ...pact, checkIns: updatedCheckIns };
+    });
+
+    if (wins.length === 0) return [];
+
+    const totalGain = wins.reduce((sum, w) => sum + w.amount, 0);
+    const updatedWallet: Wallet = { ...wallet, balance: wallet.balance + totalGain };
+
+    const newActivities: ActivityEvent[] = wins.map((w) => ({
+      id: Math.random().toString(36).substr(2, 9),
+      pactId: w.pactId,
+      type: "partner_missed",
+      timestamp: Date.now(),
+      message: `${w.partnerName} missed ${w.habit}`,
+      amount: w.amount,
+      txHash: w.txHash,
+    }));
+
+    const updatedActivity = [...newActivities, ...activity];
+
+    setWallet(updatedWallet);
+    setPacts(updatedPacts);
+    setActivity(updatedActivity);
+    setPendingWin(wins[0]);
+
+    await saveData({
+      wallet: updatedWallet,
+      pacts: updatedPacts,
+      activity: updatedActivity,
+      leaderboard,
+      hasSeenOnboarding,
+    });
+
+    return wins;
   };
 
   const resetAll = async () => {
@@ -194,7 +277,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, resetAll, isLoading }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, resetAll, isLoading, pendingWin, dismissPendingWin }}>
       {children}
     </PactsContext.Provider>
   );
