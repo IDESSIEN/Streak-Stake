@@ -15,7 +15,7 @@ const FRIENDS = [
 ];
 
 export default function CreateStep2() {
-  const { habit } = useLocalSearchParams<{ habit: string }>();
+  const { habit, templateStake, templateDuration } = useLocalSearchParams<{ habit: string; templateStake?: string; templateDuration?: string }>();
   const [search, setSearch] = useState("");
   const [selectedPartner, setSelectedPartner] = useState<{name: string, address: string} | null>(null);
   const colors = useColors();
@@ -24,7 +24,14 @@ export default function CreateStep2() {
   const handleNext = () => {
     if (!selectedPartner) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    router.push({ pathname: "/create/stake", params: { habit, partnerName: selectedPartner.name, partnerAddress: selectedPartner.address } });
+    const params: Record<string, string> = {
+      habit,
+      partnerName: selectedPartner.name,
+      partnerAddress: selectedPartner.address,
+    };
+    if (templateStake) params.templateStake = templateStake;
+    if (templateDuration) params.templateDuration = templateDuration;
+    router.push({ pathname: "/create/stake", params });
   };
 
   const filteredFriends = FRIENDS.filter(f => f.name.toLowerCase().includes(search.toLowerCase()));

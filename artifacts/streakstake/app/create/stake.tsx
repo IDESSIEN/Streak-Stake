@@ -9,9 +9,17 @@ const DURATIONS = [7, 14, 30, 60, 90];
 const STAKES = [0.01, 0.05, 0.1, 0.25, 0.5];
 
 export default function CreateStep3() {
-  const { habit, partnerName, partnerAddress } = useLocalSearchParams<{ habit: string, partnerName: string, partnerAddress: string }>();
-  const [duration, setDuration] = useState(30);
-  const [stake, setStake] = useState(0.1);
+  const { habit, partnerName, partnerAddress, templateStake, templateDuration } = useLocalSearchParams<{
+    habit: string;
+    partnerName: string;
+    partnerAddress: string;
+    templateStake?: string;
+    templateDuration?: string;
+  }>();
+  const initialStake = templateStake ? parseFloat(templateStake) : 0.1;
+  const initialDuration = templateDuration ? parseInt(templateDuration, 10) : 30;
+  const [duration, setDuration] = useState(DURATIONS.includes(initialDuration) ? initialDuration : 30);
+  const [stake, setStake] = useState(STAKES.includes(initialStake) ? initialStake : 0.1);
   const colors = useColors();
   const router = useRouter();
 
