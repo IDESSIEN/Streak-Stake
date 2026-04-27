@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { View, Text, StyleSheet, Modal, Pressable, Platform, Dimensions } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as Sharing from "expo-sharing";
+import * as Clipboard from "expo-clipboard";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -69,6 +71,7 @@ export function MilestoneModal() {
   const { pendingMilestone, dismissPendingMilestone } = usePacts();
   const colors = useColors();
   const visible = !!pendingMilestone;
+  const [shareToast, setShareToast] = useState<string | null>(null);
 
   const scale = useSharedValue(0.8);
   const opacity = useSharedValue(0);
@@ -113,6 +116,60 @@ export function MilestoneModal() {
   const subline = isComplete
     ? `You finished ${habit} with ${partnerName}.`
     : `${day} days locked in on ${habit}.`;
+
+  const buildShareText = () => {
+    const headlineLine = isComplete
+      ? `Just finished a ${durationDays}-day pact on "${habit}"`
+      : `Just hit a ${day}-day streak on "${habit}"`;
+    const moneyLine = totalEarned > 0
+      ? `+${totalEarned.toFixed(2)} MON earned by holding ${partnerName} accountable.`
+      : `Going head-to-head with ${partnerName} for real money.`;
+    return `${headlineLine}.\n${moneyLine}\n\nMoney > streaks. Built on StreakStake.`;
+  };
+
+  const showToast = (msg: string) => {
+    setShareToast(msg);
+    setTimeout(() => setShareToast(null), 2200);
+  };
+
+  const handleShare = async () => {
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    const text = buildShareText();
+
+    if (Platform.OS === "web") {
+      try {
+        const navAny = (typeof navigator !== "undefined" ? (navigator as any) : null);
+        if (navAny && typeof navAny.share === "function") {
+          await navAny.share({ title: "StreakStake", text });
+          showToast("Shared");
+          return;
+        }
+      } catch {
+        // user cancelled or unsupported — fall through to clipboard
+      }
+      try {
+        await Clipboard.setStringAsync(text);
+        showToast("Copied to clipboard");
+      } catch {
+        showToast("Could not share");
+      }
+      return;
+    }
+
+    try {
+      const isAvailable = await Sharing.isAvailableAsync();
+      if (isAvailable) {
+        // expo-sharing on native requires a file URI; for plain text we fall back to clipboard.
+        await Clipboard.setStringAsync(text);
+        showToast("Copied to clipboard");
+      } else {
+        await Clipboard.setStringAsync(text);
+        showToast("Copied to clipboard");
+      }
+    } catch {
+      showToast("Could not share");
+    }
+  };
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={dismissPendingMilestone}>
@@ -163,22 +220,39 @@ export function MilestoneModal() {
             </View>
           </View>
 
-          <Pressable
-            onPress={() => {
-              if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              dismissPendingMilestone();
-            }}
-            style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}
-          >
-            <LinearGradient
-              colors={[colors.primary, "#6B4FE8"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.ctaGradient}
+          <View style={styles.ctaRow}>
+            <Pressable
+              onPress={handleShare}
+              style={({ pressed }) => [styles.shareBtn, { borderColor: colors.border, backgroundColor: colors.muted, opacity: pressed ? 0.7 : 1 }]}
             >
-              <Text style={styles.ctaText}>KEEP GOING</Text>
-            </LinearGradient>
-          </Pressable>
+              <Feather name="share-2" size={18} color={colors.text} />
+              <Text style={[styles.shareBtnText, { color: colors.text }]}>SHARE</Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                dismissPendingMilestone();
+              }}
+              style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}
+            >
+              <LinearGradient
+                colors={[colors.primary, "#6B4FE8"]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.ctaGradient}
+              >
+                <Text style={styles.ctaText}>KEEP GOING</Text>
+              </LinearGradient>
+            </Pressable>
+          </View>
+
+          {shareToast && (
+            <View style={[styles.toast, { backgroundColor: colors.text }]} pointerEvents="none">
+              <Feather name="check" size={14} color={colors.background} />
+              <Text style={[styles.toastText, { color: colors.background }]}>{shareToast}</Text>
+            </View>
+          )}
         </Animated.View>
       </Pressable>
     </Modal>
@@ -254,7 +328,36 @@ const styles = StyleSheet.create({
   statDivider: { width: 1, height: 32 },
   statValue: { fontFamily: "Inter_700Bold", fontSize: 22, marginBottom: 4 },
   statLabel: { fontFamily: "Inter_500Medium", fontSize: 11, letterSpacing: 0.5 },
-  cta: { width: "100%", borderRadius: 100, overflow: "hidden" },
+  ctaRow: { width: "100%", flexDirection: "row", gap: 10 },
+  shareBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
+    borderRadius: 100,
+    borderWidth: 1,
+  },
+  shareBtnText: { fontFamily: "Inter_700Bold", fontSize: 14, letterSpacing: 1 },
+  cta: { flex: 1, borderRadius: 100, overflow: "hidden" },
   ctaGradient: { paddingVertical: 16, alignItems: "center" },
   ctaText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 16, letterSpacing: 1 },
+  toast: {
+    position: "absolute",
+    bottom: -52,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 12,
+    shadowColor: "#000",
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  toastText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
 });
