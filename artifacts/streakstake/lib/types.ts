@@ -12,6 +12,7 @@ export type Pact = {
   partnerName: string;
   habit: string;
   stakePerDay: number;
+  partnerStakePerDay?: number;
   durationDays: number;
   startDate: number;
   status: PactStatus;

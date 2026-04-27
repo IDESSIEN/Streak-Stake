@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { generateAvatarGradient, computePactPnL } from "@/lib/pactEngine";
+import { generateAvatarGradient, computePactPnL, getPartnerStake } from "@/lib/pactEngine";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 
@@ -42,7 +42,9 @@ export default function PactDetailScreen() {
   }
   const yourMisses = settledDays - yourHits;
   const partnerMisses = settledDays - partnerHits;
-  const yourGain = partnerMisses * pact.stakePerDay;
+  const partnerStakeAmt = getPartnerStake(pact);
+  const isForge = !!pact.partnerStakePerDay && pact.partnerStakePerDay !== pact.stakePerDay;
+  const yourGain = partnerMisses * partnerStakeAmt;
   const yourLoss = yourMisses * pact.stakePerDay;
   const maxHits = Math.max(1, yourHits, partnerHits);
   const youAhead = yourHits > partnerHits;
@@ -85,6 +87,12 @@ export default function PactDetailScreen() {
               <Ionicons name="flame" size={20} color={colors.accent} />
               <Text style={[styles.streakText, { color: colors.text }]}>Day {pact.currentDay} / {pact.durationDays}</Text>
             </View>
+            {isForge && (
+              <View style={[styles.forgePill, { borderColor: colors.accent + "66", backgroundColor: colors.accent + "18" }]}>
+                <Feather name="zap" size={12} color={colors.accent} />
+                <Text style={[styles.forgePillText, { color: colors.accent }]}>FORGE MODE</Text>
+              </View>
+            )}
           </View>
         </LinearGradient>
 
@@ -183,13 +191,25 @@ export default function PactDetailScreen() {
           <Text style={[styles.sectionTitle, { color: colors.text }]}>P&L</Text>
           <View style={[styles.pnlCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.pnlRow}>
-              <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]}>Total Staked</Text>
+              <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]}>Your escrow</Text>
               <Text style={[styles.pnlValue, { color: colors.text }]}>{(pact.stakePerDay * pact.durationDays).toFixed(2)} MON</Text>
             </View>
+            {isForge && (
+              <View style={styles.pnlRow}>
+                <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{pact.partnerName} escrow</Text>
+                <Text style={[styles.pnlValue, { color: colors.text }]}>{(partnerStakeAmt * pact.durationDays).toFixed(2)} MON</Text>
+              </View>
+            )}
             <View style={styles.pnlRow}>
-              <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]}>Daily Rate</Text>
+              <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]}>Your daily rate</Text>
               <Text style={[styles.pnlValue, { color: colors.text }]}>{pact.stakePerDay} MON</Text>
             </View>
+            {isForge && (
+              <View style={styles.pnlRow}>
+                <Text style={[styles.pnlLabel, { color: colors.mutedForeground }]} numberOfLines={1}>Their daily rate</Text>
+                <Text style={[styles.pnlValue, { color: colors.accent }]}>{partnerStakeAmt} MON</Text>
+              </View>
+            )}
             <View style={[styles.pnlDivider, { backgroundColor: colors.border }]} />
             <View style={styles.pnlRow}>
               <Text style={[styles.pnlLabel, { color: colors.text, fontFamily: "Inter_600SemiBold" }]}>Net P&L</Text>
@@ -304,4 +324,15 @@ const styles = StyleSheet.create({
   transferCol: { alignItems: "center", flex: 1 },
   transferLabel: { fontSize: 11, fontFamily: "Inter_500Medium", letterSpacing: 0.5, marginBottom: 4 },
   transferValue: { fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  forgePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginTop: 10,
+  },
+  forgePillText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
 });

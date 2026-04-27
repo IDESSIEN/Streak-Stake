@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Wallet, Pact, ActivityEvent, LeaderboardEntry } from "./types";
-import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL } from "./pactEngine";
+import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake } from "./pactEngine";
 
 type PactsContextType = {
   wallet: Wallet | null;
@@ -264,7 +264,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         pactId: pact.id,
         partnerName: pact.partnerName,
         habit: pact.habit,
-        amount: pact.stakePerDay,
+        amount: getPartnerStake(pact),
         day: missDay,
         txHash: generateFakeTxHash(),
       });

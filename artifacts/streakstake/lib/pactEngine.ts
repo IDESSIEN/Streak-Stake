@@ -33,6 +33,10 @@ export function generateAvatarGradient(address: string) {
   return [`hsl(${h1}, 70%, 50%)`, `hsl(${h2}, 80%, 40%)`] as const;
 }
 
+export function getPartnerStake(pact: Pact) {
+  return pact.partnerStakePerDay ?? pact.stakePerDay;
+}
+
 export function computePactPnL(pact: Pact) {
   let partnerMissed = 0;
   let youMissed = 0;
@@ -46,7 +50,7 @@ export function computePactPnL(pact: Pact) {
       youMissed++;
     }
   }
-  return (partnerMissed * pact.stakePerDay) - (youMissed * pact.stakePerDay);
+  return (partnerMissed * getPartnerStake(pact)) - (youMissed * pact.stakePerDay);
 }
 
 export function simulatePartnerActivity(pact: Pact): { partnerCheckedIn: boolean; partnerMissed: boolean } {
