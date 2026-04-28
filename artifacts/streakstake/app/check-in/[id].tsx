@@ -7,7 +7,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from "react-native-reanimated";
-import { getSuddenDeath } from "@/lib/pactEngine";
+import { getSuddenDeath, isCheckedInToday } from "@/lib/pactEngine";
 
 export default function CheckInModal() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,9 +25,11 @@ export default function CheckInModal() {
 
   const sd = getSuddenDeath(pact);
   const isSD = sd.active;
+  const alreadyDone = isCheckedInToday(pact);
+  const lockedOut = alreadyDone && !checked;
 
   const handleCheckIn = async () => {
-    if (checked) return;
+    if (checked || lockedOut) return;
 
     Haptics.impactAsync(isSD ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium);
     scale.value = withSequence(withSpring(0.9), withSpring(1.1), withSpring(1));
@@ -49,13 +51,13 @@ export default function CheckInModal() {
     transform: [{ scale: flameScale.value }]
   }));
 
-  const flameColor = checked
+  const flameColor = checked || alreadyDone
     ? colors.primary
     : isSD
       ? colors.destructive
       : colors.accent;
 
-  const btnGradient: [string, string] = checked
+  const btnGradient: [string, string] = checked || alreadyDone
     ? ["#4ade80", "#22c55e"]
     : isSD
       ? ["#dc2626", "#7f1d1d"]
@@ -97,7 +99,15 @@ export default function CheckInModal() {
         {checked && (
           <Text style={[styles.successText, { color: colors.primary }]}>Day {pact.currentDay} complete!</Text>
         )}
-        {isSD && !checked && (
+        {alreadyDone && !checked && (
+          <Text style={[styles.successText, { color: colors.primary }]}>Already checked in today.</Text>
+        )}
+        {alreadyDone && !checked && (
+          <Text style={[styles.sdSubtext, { color: colors.mutedForeground }]}>
+            Next check-in unlocks at midnight.
+          </Text>
+        )}
+        {isSD && !checked && !alreadyDone && (
           <Text style={[styles.sdSubtext, { color: colors.destructive }]}>
             {sd.daysLeft} day{sd.daysLeft === 1 ? "" : "s"} left · 2x stakes
           </Text>
@@ -105,13 +115,13 @@ export default function CheckInModal() {
       </View>
 
       <View style={styles.footer}>
-        <TouchableOpacity onPress={handleCheckIn} activeOpacity={0.9} disabled={checked}>
-          <Animated.View style={[styles.btnWrapper, btnStyle, isSD && !checked && styles.btnGlow]}>
+        <TouchableOpacity onPress={handleCheckIn} activeOpacity={0.9} disabled={checked || lockedOut}>
+          <Animated.View style={[styles.btnWrapper, btnStyle, isSD && !checked && !lockedOut && styles.btnGlow, lockedOut && { opacity: 0.85 }]}>
             <LinearGradient
               colors={btnGradient}
               style={styles.btn}
             >
-              {checked ? (
+              {checked || alreadyDone ? (
                 <Feather name="check" size={40} color="#fff" />
               ) : (
                 <Text style={styles.btnText}>{isSD ? "SAVE THE STREAK" : "HOLD TO CHECK IN"}</Text>

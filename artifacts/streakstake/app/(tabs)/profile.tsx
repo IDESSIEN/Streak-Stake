@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Share, Platform } from "react-native";
+import React, { useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Share, Platform, TextInput, Image } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
@@ -8,13 +8,17 @@ import { shortenAddress, generateAvatarGradient, computePactPnL } from "@/lib/pa
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import * as Clipboard from "expo-clipboard";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 
 export default function ProfileScreen() {
-  const { wallet, pacts, activity, resetAll } = usePacts();
+  const { wallet, pacts, activity, resetAll, updateWallet } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+
+  const [editingName, setEditingName] = useState(false);
+  const [tempName, setTempName] = useState("");
 
   const vaultNet = React.useMemo(() => {
     let n = 0;
@@ -31,7 +35,6 @@ export default function ProfileScreen() {
   const handleCopy = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await Clipboard.setStringAsync(wallet.address);
-    // Simple visual feedback could be added here
   };
 
   const handleReset = () => {
@@ -42,9 +45,55 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const startEditingName = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setTempName(wallet.username);
+    setEditingName(true);
+  };
+
+  const commitName = async () => {
+    setEditingName(false);
+    if (tempName.trim() && tempName.trim() !== wallet.username) {
+      await updateWallet({ username: tempName.trim() });
+    }
+  };
+
+  const pickAvatar = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    try {
+      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert("Permission needed", "Allow photo library access to set a profile picture.");
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"] as any,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.6,
+        base64: true,
+      });
+      if (!result.canceled && result.assets[0]) {
+        const a = result.assets[0];
+        const uri = a.base64 ? `data:image/jpeg;base64,${a.base64}` : a.uri;
+        await updateWallet({ avatarUri: uri });
+      }
+    } catch (e) {
+      Alert.alert("Couldn't open photos", "Please try again.");
+    }
+  };
+
+  const removeAvatar = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert("Remove photo?", "Your gradient avatar will come back.", [
+      { text: "Cancel", style: "cancel" },
+      { text: "Remove", style: "destructive", onPress: () => updateWallet({ avatarUri: undefined }) },
+    ]);
+  };
+
   const completedPacts = pacts.filter(p => p.status === "completed").length;
   const totalWon = pacts.reduce((acc, pact) => acc + computePactPnL(pact), 0);
-  const currentStreak = pacts.reduce((acc, pact) => acc + pact.currentDay, 0); // Simplified metric
+  const currentStreak = pacts.reduce((acc, pact) => acc + pact.currentDay, 0);
 
   const [c1, c2] = generateAvatarGradient(wallet.address);
 
@@ -56,7 +105,7 @@ export default function ProfileScreen() {
     const winRate = total === 0 ? 100 : Math.round((wins / total) * 100);
     const activePacts = pacts.filter(p => p.status === "active").length;
     const sign = vaultNet >= 0 ? "+" : "";
-    const message = `I'm staking my habits on StreakStake.\n\nLifetime: ${sign}${vaultNet.toFixed(2)} MON\nWin rate: ${winRate}%\nActive pacts: ${activePacts}\n\nMake your habits cost something. streakstake.app`;
+    const message = `I'm ${wallet.username} on StreakStake.\n\nLifetime: ${sign}${vaultNet.toFixed(2)} MON\nWin rate: ${winRate}%\nActive pacts: ${activePacts}\n\nMake your habits cost something. streakstake.app`;
 
     try {
       if (Platform.OS === "web") {
@@ -71,7 +120,6 @@ export default function ProfileScreen() {
         await Share.share({ message, title: "My StreakStake stats" });
       }
     } catch (e) {
-      // user cancelled or share unsupported — fall back to clipboard
       await Clipboard.setStringAsync(message);
       Alert.alert("Stats copied", "Paste them into Twitter, Instagram, or anywhere.");
     }
@@ -88,12 +136,41 @@ export default function ProfileScreen() {
 
       <View style={[styles.walletCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={styles.walletHeader}>
-          <LinearGradient colors={[c1, c2]} style={styles.avatarLarge} />
+          <TouchableOpacity onPress={pickAvatar} onLongPress={wallet.avatarUri ? removeAvatar : undefined} activeOpacity={0.85}>
+            <View style={styles.avatarWrap}>
+              {wallet.avatarUri ? (
+                <Image source={{ uri: wallet.avatarUri }} style={styles.avatarLarge} />
+              ) : (
+                <LinearGradient colors={[c1, c2]} style={styles.avatarLarge} />
+              )}
+              <View style={[styles.avatarEditBadge, { backgroundColor: colors.primary, borderColor: colors.card }]}>
+                <Feather name="camera" size={12} color="#fff" />
+              </View>
+            </View>
+          </TouchableOpacity>
           <View style={styles.walletInfo}>
-            <Text style={[styles.walletLabel, { color: colors.mutedForeground }]}>Monad Wallet</Text>
+            {editingName ? (
+              <TextInput
+                value={tempName}
+                onChangeText={setTempName}
+                onBlur={commitName}
+                onSubmitEditing={commitName}
+                autoFocus
+                maxLength={24}
+                returnKeyType="done"
+                style={[styles.usernameInput, { color: colors.text, borderBottomColor: colors.primary }]}
+                placeholder="Pick a username"
+                placeholderTextColor={colors.mutedForeground}
+              />
+            ) : (
+              <TouchableOpacity onPress={startEditingName} style={styles.usernameRow} activeOpacity={0.7}>
+                <Text style={[styles.username, { color: colors.text }]} numberOfLines={1}>{wallet.username}</Text>
+                <Feather name="edit-2" size={14} color={colors.mutedForeground} />
+              </TouchableOpacity>
+            )}
             <TouchableOpacity style={styles.addressRow} onPress={handleCopy}>
-              <Text style={[styles.address, { color: colors.text }]}>{shortenAddress(wallet.address)}</Text>
-              <Feather name="copy" size={14} color={colors.mutedForeground} />
+              <Text style={[styles.address, { color: colors.mutedForeground }]}>{shortenAddress(wallet.address)}</Text>
+              <Feather name="copy" size={12} color={colors.mutedForeground} />
             </TouchableOpacity>
           </View>
         </View>
@@ -199,11 +276,31 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   walletHeader: { flexDirection: "row", alignItems: "center", marginBottom: 24 },
-  avatarLarge: { width: 64, height: 64, borderRadius: 16, marginRight: 16 },
+  avatarWrap: { width: 64, height: 64, marginRight: 16, position: "relative" },
+  avatarLarge: { width: 64, height: 64, borderRadius: 16 },
+  avatarEditBadge: {
+    position: "absolute",
+    bottom: -2,
+    right: -2,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 2,
+  },
   walletInfo: { flex: 1, justifyContent: "center" },
-  walletLabel: { fontSize: 14, fontFamily: "Inter_500Medium", marginBottom: 4 },
-  addressRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  address: { fontSize: 16, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  usernameRow: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 },
+  username: { fontSize: 19, fontFamily: "Inter_700Bold", flexShrink: 1 },
+  usernameInput: {
+    fontSize: 19,
+    fontFamily: "Inter_700Bold",
+    paddingVertical: 4,
+    borderBottomWidth: 1.5,
+    marginBottom: 6,
+  },
+  addressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  address: { fontSize: 13, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"] },
   balanceRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },
   balanceLabel: { fontSize: 14, fontFamily: "Inter_500Medium" },
   balance: { fontSize: 28, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },

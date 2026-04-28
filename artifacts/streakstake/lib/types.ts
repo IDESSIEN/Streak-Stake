@@ -1,5 +1,7 @@
 export type Wallet = {
   address: string;
+  username: string;
+  avatarUri?: string;
   balance: number;
   createdAt: number;
 };
@@ -32,6 +34,7 @@ export type Pact = {
   checkIns: Record<number, { you: boolean; partner: boolean }>;
   currentDay: number;
   bonds?: Bond[];
+  lastCheckInAt?: number;
 };
 
 export type ActivityEventType =

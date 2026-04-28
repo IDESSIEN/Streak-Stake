@@ -78,6 +78,44 @@ export function computePactPnL(pact: Pact) {
   return (partnerMissed * getPartnerStake(pact)) - (youMissed * pact.stakePerDay);
 }
 
+const USERNAME_ADJECTIVES = [
+  "Velvet", "Neon", "Quantum", "Silver", "Crimson", "Phantom", "Lunar", "Solar",
+  "Cosmic", "Iron", "Shadow", "Cyber", "Gilded", "Frost", "Ember", "Astral",
+  "Vivid", "Royal", "Mystic", "Hyper", "Obsidian", "Radiant", "Stellar", "Wild",
+  "Onyx", "Aurora", "Nimble", "Prism", "Echo", "Saffron",
+];
+
+const USERNAME_NOUNS = [
+  "Dragon", "Phoenix", "Wolf", "Falcon", "Tiger", "Raven", "Hawk", "Cipher",
+  "Comet", "Nova", "Atlas", "Nexus", "Forge", "Spire", "Rider", "Pulse",
+  "Fox", "Stag", "Vex", "Drift", "Vertex", "Sigil", "Glyph", "Beacon",
+  "Quasar", "Horizon", "Zephyr", "Onyx", "Halo", "Rift",
+];
+
+export function generateUsername() {
+  const a = USERNAME_ADJECTIVES[Math.floor(Math.random() * USERNAME_ADJECTIVES.length)];
+  const n = USERNAME_NOUNS[Math.floor(Math.random() * USERNAME_NOUNS.length)];
+  const num = Math.floor(Math.random() * 90) + 10;
+  return `${a}${n}${num}`;
+}
+
+export function isCheckedInToday(pact: Pact): boolean {
+  if (!pact.lastCheckInAt) return false;
+  const last = new Date(pact.lastCheckInAt);
+  const now = new Date();
+  return (
+    last.getFullYear() === now.getFullYear() &&
+    last.getMonth() === now.getMonth() &&
+    last.getDate() === now.getDate()
+  );
+}
+
+export function getMillisUntilMidnight(): number {
+  const now = new Date();
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+  return midnight.getTime() - now.getTime();
+}
+
 const SUPPORTER_NAMES = [
   "alex.eth", "zoe.mon", "luna.mon", "ravi.eth", "mika.mon",
   "jules.eth", "kai.mon", "iris.eth", "theo.mon", "nova.eth",

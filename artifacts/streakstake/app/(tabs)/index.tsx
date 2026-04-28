@@ -8,10 +8,12 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from "react-native-reanimated";
-import { getSuddenDeath } from "@/lib/pactEngine";
+import { getSuddenDeath, isCheckedInToday } from "@/lib/pactEngine";
+import { useDailyTick } from "@/hooks/useDailyTick";
 
 export default function HomeScreen() {
   const { wallet, pacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
+  useDailyTick();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -59,9 +61,29 @@ export default function HomeScreen() {
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Today</Text>
           {pacts.length > 0 ? (
             (() => {
-              const sdPact = pacts.find((p) => getSuddenDeath(p).active);
-              const heroPact = sdPact ?? pacts[0];
+              const pendingPacts = pacts.filter((p) => !isCheckedInToday(p));
+              const sdPact = pendingPacts.find((p) => getSuddenDeath(p).active);
+              const heroPact = sdPact ?? pendingPacts[0];
               const heroSD = sdPact ? getSuddenDeath(sdPact) : null;
+              if (!heroPact) {
+                return (
+                  <View style={[
+                    styles.heroCard,
+                    { backgroundColor: colors.card, borderColor: colors.primary, borderWidth: 1.5 },
+                  ]}>
+                    <View style={[styles.heroSdPill, { backgroundColor: colors.primary + "22" }]}>
+                      <View style={[styles.heroSdDot, { backgroundColor: colors.primary }]} />
+                      <Text style={[styles.heroSdText, { color: colors.primary }]}>ALL CLEAR FOR TODAY</Text>
+                    </View>
+                    <Ionicons name="flame" size={32} color={colors.primary} style={{ marginBottom: 8 }} />
+                    <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
+                      {pacts.length === 1
+                        ? "Streak protected. Next check-in unlocks at midnight."
+                        : `${pacts.length}/${pacts.length} done. Next check-ins unlock at midnight.`}
+                    </Text>
+                  </View>
+                );
+              }
               return (
                 <View style={[
                   styles.heroCard,
@@ -74,7 +96,11 @@ export default function HomeScreen() {
                     </View>
                   )}
                   <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
-                    {heroSD ? `Don't blink. ${heroPact.habit} costs ${heroSD.yourStake.toFixed(2)} MON if you miss.` : "You have check-ins pending."}
+                    {heroSD
+                      ? `Don't blink. ${heroPact.habit} costs ${heroSD.yourStake.toFixed(2)} MON if you miss.`
+                      : pendingPacts.length === 1
+                        ? "You have a check-in pending today."
+                        : `${pendingPacts.length} check-ins pending today.`}
                   </Text>
                   <TouchableOpacity
                     onPress={() => {
@@ -107,18 +133,24 @@ export default function HomeScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pactsScroll}>
             {pacts.map((pact) => {
               const cardSd = getSuddenDeath(pact);
+              const doneToday = isCheckedInToday(pact);
               return (
                 <TouchableOpacity key={pact.id} onPress={() => router.push(`/pact/${pact.id}`)}>
                   <View style={[
                     styles.pactCard,
                     { backgroundColor: colors.card, borderColor: cardSd.active ? colors.destructive : colors.border, borderWidth: cardSd.active ? 1.5 : 1 },
                   ]}>
-                    {cardSd.active && (
+                    {cardSd.active ? (
                       <View style={[styles.pactSdTag, { backgroundColor: colors.destructive + "22" }]}>
                         <View style={[styles.pactSdDot, { backgroundColor: colors.destructive }]} />
                         <Text style={[styles.pactSdText, { color: colors.destructive }]}>SUDDEN DEATH</Text>
                       </View>
-                    )}
+                    ) : doneToday ? (
+                      <View style={[styles.pactSdTag, { backgroundColor: colors.primary + "22" }]}>
+                        <Feather name="check" size={11} color={colors.primary} />
+                        <Text style={[styles.pactSdText, { color: colors.primary }]}>DONE TODAY</Text>
+                      </View>
+                    ) : null}
                     <Text style={[styles.pactHabit, { color: colors.text }]}>{pact.habit}</Text>
                     <Text style={[styles.pactPartner, { color: colors.mutedForeground }]}>w/ {pact.partnerName}</Text>
                     <View style={styles.pactFooter}>

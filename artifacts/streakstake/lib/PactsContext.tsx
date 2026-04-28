@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond } from "./types";
-import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter } from "./pactEngine";
+import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter, generateUsername, isCheckedInToday } from "./pactEngine";
 
 type PactsContextType = {
   wallet: Wallet | null;
@@ -14,6 +14,7 @@ type PactsContextType = {
   checkIn: (pactId: string) => Promise<void>;
   simulateTick: () => Promise<PartnerMissEvent[]>;
   placeBond: (pactId: string, amount: number) => Promise<Bond | null>;
+  updateWallet: (patch: Partial<Pick<Wallet, "username" | "avatarUri">>) => Promise<void>;
   resetAll: () => Promise<void>;
   isLoading: boolean;
   pendingWin: PartnerMissEvent | null;
@@ -79,7 +80,12 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       const dataStr = await AsyncStorage.getItem(STORAGE_KEY);
       if (dataStr) {
         const data = JSON.parse(dataStr);
-        setWallet(data.wallet);
+        let walletData: Wallet | null = data.wallet ?? null;
+        if (walletData && !walletData.username) {
+          walletData = { ...walletData, username: generateUsername() };
+          await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, wallet: walletData }));
+        }
+        setWallet(walletData);
         setPacts(data.pacts || []);
         setActivity(data.activity || []);
         setLeaderboard(data.leaderboard || []);
@@ -105,6 +111,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const completeOnboarding = async () => {
     const newWallet: Wallet = {
       address: generateWalletAddress(),
+      username: generateUsername(),
       balance: 5.0,
       createdAt: Date.now(),
     };
@@ -239,6 +246,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     if (pactIndex === -1) return;
 
     const pact = pacts[pactIndex];
+    if (isCheckedInToday(pact)) return;
     const currentDay = pact.currentDay;
     
     const updatedCheckIns = { ...pact.checkIns };
@@ -248,7 +256,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       updatedCheckIns[currentDay] = { ...updatedCheckIns[currentDay], you: true };
     }
 
-    const updatedPact = { ...pact, checkIns: updatedCheckIns };
+    const updatedPact = { ...pact, checkIns: updatedCheckIns, lastCheckInAt: Date.now() };
     const newPacts = [...pacts];
     newPacts[pactIndex] = updatedPact;
 
@@ -395,6 +403,18 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     return newBond;
   };
 
+  const updateWallet = async (patch: Partial<Pick<Wallet, "username" | "avatarUri">>) => {
+    if (!wallet) return;
+    const cleaned: Partial<Wallet> = { ...patch };
+    if (typeof cleaned.username === "string") {
+      const trimmed = cleaned.username.trim();
+      cleaned.username = trimmed.length === 0 ? wallet.username : trimmed.slice(0, 24);
+    }
+    const updated: Wallet = { ...wallet, ...cleaned };
+    setWallet(updated);
+    await saveData({ wallet: updated, pacts, activity, leaderboard, hasSeenOnboarding });
+  };
+
   const resetAll = async () => {
     await AsyncStorage.removeItem(STORAGE_KEY);
     setWallet(null);
@@ -405,7 +425,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
       {children}
     </PactsContext.Provider>
   );
