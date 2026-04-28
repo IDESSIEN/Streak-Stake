@@ -78,6 +78,33 @@ export function computePactPnL(pact: Pact) {
   return (partnerMissed * getPartnerStake(pact)) - (youMissed * pact.stakePerDay);
 }
 
+const SUPPORTER_NAMES = [
+  "alex.eth", "zoe.mon", "luna.mon", "ravi.eth", "mika.mon",
+  "jules.eth", "kai.mon", "iris.eth", "theo.mon", "nova.eth",
+];
+
+export function generateSupporter() {
+  const name = SUPPORTER_NAMES[Math.floor(Math.random() * SUPPORTER_NAMES.length)];
+  return { name, address: generateWalletAddress() };
+}
+
+export function getBondHealth(pact: Pact) {
+  const settledDays = Math.max(0, pact.currentDay - 1);
+  let yourMisses = 0;
+  for (let d = 1; d <= settledDays; d++) {
+    const c = pact.checkIns[d];
+    if (c && c.you === false) yourMisses++;
+    else if (!c) yourMisses++;
+  }
+  const isPerfect = yourMisses === 0;
+  return {
+    yourMisses,
+    isPerfect,
+    label: isPerfect ? "WINNING" : "AT RISK",
+    payoutMultiplier: 1.5,
+  };
+}
+
 export function simulatePartnerActivity(pact: Pact): { partnerCheckedIn: boolean; partnerMissed: boolean } {
   const partnerCheckedIn = Math.random() < 0.7;
   const partnerMissed = Math.random() < 0.15;

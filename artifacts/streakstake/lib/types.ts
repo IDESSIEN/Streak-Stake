@@ -6,6 +6,19 @@ export type Wallet = {
 
 export type PactStatus = "pending" | "active" | "completed" | "failed";
 
+export type BondStatus = "active" | "won" | "lost";
+
+export type Bond = {
+  id: string;
+  supporterName: string;
+  supporterAddress: string;
+  amount: number;
+  placedAt: number;
+  status: BondStatus;
+  payout?: number;
+  settledAt?: number;
+};
+
 export type Pact = {
   id: string;
   partnerAddress: string;
@@ -18,6 +31,7 @@ export type Pact = {
   status: PactStatus;
   checkIns: Record<number, { you: boolean; partner: boolean }>;
   currentDay: number;
+  bonds?: Bond[];
 };
 
 export type ActivityEventType =
@@ -27,7 +41,9 @@ export type ActivityEventType =
   | "you_missed"
   | "pact_created"
   | "milestone"
-  | "pact_complete";
+  | "pact_complete"
+  | "bond_placed"
+  | "bond_settled";
 
 export type ActivityEvent = {
   id: string;

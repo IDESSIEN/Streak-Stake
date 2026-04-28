@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Wallet, Pact, ActivityEvent, LeaderboardEntry } from "./types";
-import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake, getSuddenDeath } from "./pactEngine";
+import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond } from "./types";
+import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter } from "./pactEngine";
 
 type PactsContextType = {
   wallet: Wallet | null;
@@ -13,6 +13,7 @@ type PactsContextType = {
   createPact: (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => Promise<void>;
   checkIn: (pactId: string) => Promise<void>;
   simulateTick: () => Promise<PartnerMissEvent[]>;
+  placeBond: (pactId: string, amount: number) => Promise<Bond | null>;
   resetAll: () => Promise<void>;
   isLoading: boolean;
   pendingWin: PartnerMissEvent | null;
@@ -133,7 +134,25 @@ export function PactsProvider({ children }: { children: ReactNode }) {
           11: { you: true, partner: false },
           12: { you: true, partner: true }
         },
-        currentDay: 13
+        currentDay: 13,
+        bonds: [
+          {
+            id: "bond-1",
+            supporterName: "alex.eth",
+            supporterAddress: "0x4f12c98a7e23b1c6d8e9f0a1b2c3d4e5f6789abc",
+            amount: 0.20,
+            placedAt: Date.now() - 9 * 86400000,
+            status: "active",
+          },
+          {
+            id: "bond-2",
+            supporterName: "zoe.mon",
+            supporterAddress: "0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b",
+            amount: 0.10,
+            placedAt: Date.now() - 6 * 86400000,
+            status: "active",
+          },
+        ],
       },
       {
         id: "demo-2",
@@ -340,6 +359,42 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     return wins;
   };
 
+  const placeBond = async (pactId: string, amount: number): Promise<Bond | null> => {
+    if (!wallet) return null;
+    const pact = pacts.find((p) => p.id === pactId);
+    if (!pact) return null;
+
+    const supporter = generateSupporter();
+    const newBond: Bond = {
+      id: Math.random().toString(36).substr(2, 9),
+      supporterName: supporter.name,
+      supporterAddress: supporter.address,
+      amount,
+      placedAt: Date.now(),
+      status: "active",
+    };
+
+    const updatedPacts = pacts.map((p) =>
+      p.id === pactId ? { ...p, bonds: [...(p.bonds ?? []), newBond] } : p
+    );
+
+    const newActivity: ActivityEvent = {
+      id: Math.random().toString(36).substr(2, 9),
+      pactId,
+      type: "bond_placed",
+      timestamp: Date.now(),
+      message: `${supporter.name} bonded ${amount.toFixed(2)} on ${pact.habit}`,
+      amount,
+      txHash: generateFakeTxHash(),
+    };
+    const updatedActivity = [newActivity, ...activity];
+
+    setPacts(updatedPacts);
+    setActivity(updatedActivity);
+    await saveData({ wallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding });
+    return newBond;
+  };
+
   const resetAll = async () => {
     await AsyncStorage.removeItem(STORAGE_KEY);
     setWallet(null);
@@ -350,7 +405,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
       {children}
     </PactsContext.Provider>
   );

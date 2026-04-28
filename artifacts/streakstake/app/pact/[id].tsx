@@ -5,14 +5,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { generateAvatarGradient, computePactPnL, getPartnerStake, getSuddenDeath } from "@/lib/pactEngine";
+import { generateAvatarGradient, computePactPnL, getPartnerStake, getSuddenDeath, getBondHealth } from "@/lib/pactEngine";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 
 export default function PactDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { pacts, activity } = usePacts();
+  const { pacts, activity, placeBond } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -46,6 +46,9 @@ export default function PactDetailScreen() {
   const partnerStakeAmt = getPartnerStake(pact);
   const isForge = !!pact.partnerStakePerDay && pact.partnerStakePerDay !== pact.stakePerDay;
   const sd = getSuddenDeath(pact);
+  const bondHealth = getBondHealth(pact);
+  const bonds = pact.bonds ?? [];
+  const totalBondAmount = bonds.reduce((acc, b) => acc + b.amount, 0);
   const yourGain = partnerMisses * partnerStakeAmt;
   const yourLoss = yourMisses * pact.stakePerDay;
   const maxHits = Math.max(1, yourHits, partnerHits);
@@ -103,6 +106,70 @@ export default function PactDetailScreen() {
             <SuddenDeathBanner pact={pact} sd={sd} />
           </View>
         )}
+
+        <View style={styles.section}>
+          <View style={styles.bondsHeader}>
+            <Text style={[styles.sectionTitle, { color: colors.text, marginBottom: 0 }]}>Bounty Bonds</Text>
+            {bonds.length > 0 && (
+              <Text style={[styles.bondsCount, { color: colors.mutedForeground }]}>
+                {bonds.length} bond{bonds.length === 1 ? "" : "s"} · {totalBondAmount.toFixed(2)} MON
+              </Text>
+            )}
+          </View>
+          <Text style={[styles.bondsCaption, { color: colors.mutedForeground }]}>
+            Friends stake on your success. They get 1.5x if you finish clean — you and {pact.partnerName} split it if you don't.
+          </Text>
+
+          {bonds.length === 0 ? (
+            <View style={[styles.bondsEmpty, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Feather name="users" size={22} color={colors.mutedForeground} />
+              <Text style={[styles.bondsEmptyText, { color: colors.mutedForeground }]}>No one's bonded on this pact yet.</Text>
+            </View>
+          ) : (
+            <View style={[styles.bondsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              {bonds.map((b, idx) => {
+                const [bg1, bg2] = generateAvatarGradient(b.supporterAddress);
+                const isLast = idx === bonds.length - 1;
+                const projected = b.amount * bondHealth.payoutMultiplier;
+                const pillColor = bondHealth.isPerfect ? colors.primary : colors.destructive;
+                return (
+                  <View key={b.id} style={[styles.bondRow, !isLast && { borderBottomColor: colors.border, borderBottomWidth: 1 }]}>
+                    <LinearGradient colors={[bg1, bg2]} style={styles.bondAvatar} />
+                    <View style={styles.bondMain}>
+                      <Text style={[styles.bondName, { color: colors.text }]} numberOfLines={1}>{b.supporterName}</Text>
+                      <Text style={[styles.bondSub, { color: colors.mutedForeground }]} numberOfLines={1}>
+                        {bondHealth.isPerfect
+                          ? `Wins +${(projected - b.amount).toFixed(2)} if you finish clean`
+                          : `Forfeits ${b.amount.toFixed(2)} unless you ace what's left`}
+                      </Text>
+                    </View>
+                    <View style={styles.bondRight}>
+                      <Text style={[styles.bondAmount, { color: colors.text }]}>{b.amount.toFixed(2)}</Text>
+                      <View style={[styles.bondPill, { backgroundColor: pillColor + "22" }]}>
+                        <View style={[styles.bondPillDot, { backgroundColor: pillColor }]} />
+                        <Text style={[styles.bondPillText, { color: pillColor }]}>{bondHealth.label}</Text>
+                      </View>
+                    </View>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={[styles.bondPostBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
+            activeOpacity={0.8}
+            onPress={async () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+              const amounts = [0.05, 0.10, 0.25];
+              const amount = amounts[Math.floor(Math.random() * amounts.length)];
+              await placeBond(pact.id, amount);
+            }}
+          >
+            <Feather name="plus-circle" size={18} color={colors.primary} />
+            <Text style={[styles.bondPostText, { color: colors.primary }]}>POST A BOND</Text>
+          </TouchableOpacity>
+        </View>
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Progress</Text>
@@ -344,6 +411,51 @@ const styles = StyleSheet.create({
   },
   forgePillText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
   sdSection: { paddingHorizontal: 20, marginBottom: 24 },
+  bondsHeader: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 },
+  bondsCount: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  bondsCaption: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18, marginBottom: 12 },
+  bondsEmpty: {
+    padding: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  bondsEmptyText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1 },
+  bondsCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+  },
+  bondRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 14,
+    gap: 12,
+  },
+  bondAvatar: { width: 36, height: 36, borderRadius: 12 },
+  bondMain: { flex: 1 },
+  bondName: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
+  bondSub: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  bondRight: { alignItems: "flex-end", gap: 4 },
+  bondAmount: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  bondPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: 100 },
+  bondPillDot: { width: 5, height: 5, borderRadius: 2.5 },
+  bondPillText: { fontSize: 9, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
+  bondPostBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: "dashed",
+    marginTop: 12,
+  },
+  bondPostText: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1 },
 });
 
 function SuddenDeathBanner({ pact, sd }: { pact: import("@/lib/types").Pact; sd: ReturnType<typeof getSuddenDeath> }) {

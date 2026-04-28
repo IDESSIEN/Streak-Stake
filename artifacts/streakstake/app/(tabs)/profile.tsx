@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, Share, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
@@ -47,6 +47,35 @@ export default function ProfileScreen() {
   const currentStreak = pacts.reduce((acc, pact) => acc + pact.currentDay, 0); // Simplified metric
 
   const [c1, c2] = generateAvatarGradient(wallet.address);
+
+  const handleShare = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const wins = activity.filter(a => a.type === "partner_missed").length;
+    const losses = activity.filter(a => a.type === "you_missed").length;
+    const total = wins + losses;
+    const winRate = total === 0 ? 100 : Math.round((wins / total) * 100);
+    const activePacts = pacts.filter(p => p.status === "active").length;
+    const sign = vaultNet >= 0 ? "+" : "";
+    const message = `I'm staking my habits on StreakStake.\n\nLifetime: ${sign}${vaultNet.toFixed(2)} MON\nWin rate: ${winRate}%\nActive pacts: ${activePacts}\n\nMake your habits cost something. streakstake.app`;
+
+    try {
+      if (Platform.OS === "web") {
+        const nav = (typeof navigator !== "undefined" ? (navigator as any) : null);
+        if (nav?.share) {
+          await nav.share({ title: "My StreakStake stats", text: message });
+        } else {
+          await Clipboard.setStringAsync(message);
+          Alert.alert("Stats copied", "Paste them into Twitter, Instagram, or anywhere.");
+        }
+      } else {
+        await Share.share({ message, title: "My StreakStake stats" });
+      }
+    } catch (e) {
+      // user cancelled or share unsupported — fall back to clipboard
+      await Clipboard.setStringAsync(message);
+      Alert.alert("Stats copied", "Paste them into Twitter, Instagram, or anywhere.");
+    }
+  };
 
   return (
     <ScrollView 
@@ -97,14 +126,15 @@ export default function ProfileScreen() {
 
       <TouchableOpacity 
         style={styles.shareButton}
-        onPress={() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)}
+        onPress={handleShare}
+        activeOpacity={0.85}
       >
         <LinearGradient 
           colors={[colors.primary, "#6B4FE8"]} 
           style={styles.shareGradient}
           start={{x:0,y:0}} end={{x:1,y:0}}
         >
-          <Feather name="twitter" size={20} color="#fff" />
+          <Feather name="share-2" size={20} color="#fff" />
           <Text style={styles.shareText}>Share Stats</Text>
         </LinearGradient>
       </TouchableOpacity>
