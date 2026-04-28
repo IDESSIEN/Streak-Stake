@@ -149,9 +149,26 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       }
     ];
 
+    const day = 86400000;
     const demoActivity: ActivityEvent[] = [
-      { id: "a1", pactId: "demo-1", type: "pact_created", timestamp: Date.now() - 4 * 86400000, message: "Pact created with kemi.eth" },
-      { id: "a2", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 8 * 86400000, message: "marcus.mon missed Meditate", amount: 0.05 }
+      { id: "a1", pactId: "demo-1", type: "pact_created", timestamp: Date.now() - 12 * day, message: "Pact created with kemi.eth" },
+      { id: "a2", pactId: "demo-2", type: "pact_created", timestamp: Date.now() - 11 * day, message: "Pact created with marcus.mon" },
+      { id: "a3", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 8 * day, message: "marcus.mon missed Meditate", amount: 0.05 },
+      { id: "a4", pactId: "demo-1", type: "partner_missed", timestamp: Date.now() - 3 * day, message: "kemi.eth missed Gym", amount: 0.10 },
+      { id: "a5", pactId: "demo-1", type: "you_missed", timestamp: Date.now() - 4 * day, message: "You missed Gym", amount: -0.10 },
+      { id: "a6", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 22 * day, message: "marcus.mon missed Meditate", amount: 0.05 },
+      { id: "a7", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 28 * day, message: "marcus.mon missed Meditate", amount: 0.10 },
+      { id: "a8", pactId: "demo-1", type: "you_missed", timestamp: Date.now() - 35 * day, message: "You missed Gym", amount: -0.05 },
+      { id: "a9", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 42 * day, message: "marcus.mon missed Meditate", amount: 0.05 },
+      { id: "a10", pactId: "demo-1", type: "partner_missed", timestamp: Date.now() - 48 * day, message: "kemi.eth missed Gym", amount: 0.25 },
+      { id: "a11", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 55 * day, message: "marcus.mon missed Meditate", amount: 0.05 },
+      { id: "a12", pactId: "demo-1", type: "partner_missed", timestamp: Date.now() - 70 * day, message: "kemi.eth missed Gym", amount: 0.10 },
+      { id: "a13", pactId: "demo-1", type: "you_missed", timestamp: Date.now() - 78 * day, message: "You missed Gym", amount: -0.10 },
+      { id: "a14", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 95 * day, message: "marcus.mon missed Meditate", amount: 0.05 },
+      { id: "a15", pactId: "demo-1", type: "partner_missed", timestamp: Date.now() - 110 * day, message: "kemi.eth missed Gym", amount: 0.10 },
+      { id: "a16", pactId: "demo-1", type: "you_missed", timestamp: Date.now() - 125 * day, message: "You missed Gym", amount: -0.10 },
+      { id: "a17", pactId: "demo-2", type: "partner_missed", timestamp: Date.now() - 140 * day, message: "marcus.mon missed Meditate", amount: 0.05 },
+      { id: "a18", pactId: "demo-1", type: "partner_missed", timestamp: Date.now() - 155 * day, message: "kemi.eth missed Gym", amount: 0.50 },
     ];
 
     const demoLeaderboard: LeaderboardEntry[] = Array.from({ length: 15 }).map((_, i) => ({

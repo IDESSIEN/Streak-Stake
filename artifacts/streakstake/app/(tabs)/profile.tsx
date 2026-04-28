@@ -8,11 +8,23 @@ import { shortenAddress, generateAvatarGradient, computePactPnL } from "@/lib/pa
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import * as Clipboard from "expo-clipboard";
+import { useRouter } from "expo-router";
 
 export default function ProfileScreen() {
-  const { wallet, pacts, resetAll } = usePacts();
+  const { wallet, pacts, activity, resetAll } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
+  const router = useRouter();
+
+  const vaultNet = React.useMemo(() => {
+    let n = 0;
+    for (const a of activity) {
+      if (typeof a.amount === "number" && (a.type === "partner_missed" || a.type === "you_missed")) {
+        n += a.type === "partner_missed" ? a.amount : -Math.abs(a.amount);
+      }
+    }
+    return n;
+  }, [activity]);
 
   if (!wallet) return null;
 
@@ -97,6 +109,29 @@ export default function ProfileScreen() {
         </LinearGradient>
       </TouchableOpacity>
 
+      <TouchableOpacity
+        style={[styles.vaultCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+        activeOpacity={0.85}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          router.push("/vault");
+        }}
+      >
+        <View style={[styles.vaultIcon, { backgroundColor: colors.primary + "22" }]}>
+          <Feather name="archive" size={20} color={colors.primary} />
+        </View>
+        <View style={styles.vaultMain}>
+          <Text style={[styles.vaultTitle, { color: colors.text }]}>Forfeit Vault</Text>
+          <Text style={[styles.vaultSub, { color: colors.mutedForeground }]}>Lifetime ledger of every transfer</Text>
+        </View>
+        <View style={styles.vaultRight}>
+          <Text style={[styles.vaultNet, { color: vaultNet >= 0 ? colors.primary : colors.destructive }]}>
+            {vaultNet >= 0 ? "+" : ""}{vaultNet.toFixed(2)}
+          </Text>
+          <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
+        </View>
+      </TouchableOpacity>
+
       <View style={styles.settingsSection}>
         <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Settings</Text>
         
@@ -178,4 +213,20 @@ const styles = StyleSheet.create({
   },
   settingText: { flex: 1, marginLeft: 12, fontSize: 16, fontFamily: "Inter_500Medium" },
   settingValue: { fontSize: 14, fontFamily: "Inter_400Regular", marginRight: 8 },
+  vaultCard: {
+    marginHorizontal: 20,
+    marginBottom: 24,
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+  },
+  vaultIcon: { width: 44, height: 44, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  vaultMain: { flex: 1 },
+  vaultTitle: { fontSize: 16, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  vaultSub: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  vaultRight: { flexDirection: "row", alignItems: "center", gap: 6 },
+  vaultNet: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 });

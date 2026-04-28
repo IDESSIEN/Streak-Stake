@@ -56,6 +56,7 @@ function RootLayoutNav() {
         <Stack.Screen name="pact/[id]" options={{ title: "Pact Details", headerBackTitle: "Back" }} />
         <Stack.Screen name="create" options={{ presentation: "modal", headerShown: false }} />
         <Stack.Screen name="check-in/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
+        <Stack.Screen name="vault" options={{ title: "Forfeit Vault", headerBackTitle: "Back" }} />
       </Stack>
       <MilestoneModal />
     </>
