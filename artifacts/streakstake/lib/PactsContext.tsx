@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Wallet, Pact, ActivityEvent, LeaderboardEntry } from "./types";
-import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake } from "./pactEngine";
+import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake, getSuddenDeath } from "./pactEngine";
 
 type PactsContextType = {
   wallet: Wallet | null;
@@ -117,10 +117,23 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         habit: "Gym 3x this week",
         stakePerDay: 0.1,
         durationDays: 14,
-        startDate: Date.now() - 4 * 86400000,
+        startDate: Date.now() - 12 * 86400000,
         status: "active",
-        checkIns: { 1: { you: true, partner: true }, 2: { you: true, partner: true }, 3: { you: true, partner: true }, 4: { you: true, partner: true } },
-        currentDay: 5
+        checkIns: {
+          1: { you: true, partner: true },
+          2: { you: true, partner: true },
+          3: { you: true, partner: true },
+          4: { you: true, partner: true },
+          5: { you: true, partner: true },
+          6: { you: true, partner: true },
+          7: { you: true, partner: true },
+          8: { you: true, partner: true },
+          9: { you: true, partner: true },
+          10: { you: false, partner: true },
+          11: { you: true, partner: false },
+          12: { you: true, partner: true }
+        },
+        currentDay: 13
       },
       {
         id: "demo-2",
@@ -260,11 +273,16 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         [missDay]: { you: existing?.you ?? true, partner: false },
       };
 
+      const sd = getSuddenDeath(pact);
+      const winAmount = sd.active && missDay >= sd.startDay
+        ? getPartnerStake(pact) * sd.multiplier
+        : getPartnerStake(pact);
+
       wins.push({
         pactId: pact.id,
         partnerName: pact.partnerName,
         habit: pact.habit,
-        amount: getPartnerStake(pact),
+        amount: winAmount,
         day: missDay,
         txHash: generateFakeTxHash(),
       });

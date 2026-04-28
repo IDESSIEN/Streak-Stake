@@ -37,6 +37,31 @@ export function getPartnerStake(pact: Pact) {
   return pact.partnerStakePerDay ?? pact.stakePerDay;
 }
 
+export function getSuddenDeath(pact: Pact) {
+  const daysLeft = pact.durationDays - pact.currentDay + 1;
+  const settledDays = Math.max(0, pact.currentDay - 1);
+  let yourHits = 0;
+  let partnerHits = 0;
+  for (let d = 1; d <= settledDays; d++) {
+    const c = pact.checkIns[d];
+    if (c?.you) yourHits++;
+    if (c?.partner) partnerHits++;
+  }
+  const tied = yourHits === partnerHits && settledDays > 0;
+  const active = pact.status === "active" && daysLeft > 0 && daysLeft <= 3 && tied;
+  const startDay = Math.max(1, pact.durationDays - 2);
+  return {
+    active,
+    daysLeft,
+    startDay,
+    yourHits,
+    partnerHits,
+    multiplier: 2,
+    yourStake: active ? pact.stakePerDay * 2 : pact.stakePerDay,
+    partnerStake: active ? getPartnerStake(pact) * 2 : getPartnerStake(pact),
+  };
+}
+
 export function computePactPnL(pact: Pact) {
   let partnerMissed = 0;
   let youMissed = 0;

@@ -8,6 +8,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withTiming, runOnJS } from "react-native-reanimated";
+import { getSuddenDeath } from "@/lib/pactEngine";
 
 export default function HomeScreen() {
   const { wallet, pacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
@@ -57,24 +58,42 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Today</Text>
           {pacts.length > 0 ? (
-            <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Text style={[styles.heroTitle, { color: colors.text }]}>You have check-ins pending.</Text>
-              <TouchableOpacity
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  router.push(`/check-in/${pacts[0].id}`);
-                }}
-              >
-                <LinearGradient
-                  colors={[colors.primary, "#6B4FE8"]}
-                  style={styles.heroBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
-                  <Text style={styles.heroBtnText}>CHECK IN</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
+            (() => {
+              const sdPact = pacts.find((p) => getSuddenDeath(p).active);
+              const heroPact = sdPact ?? pacts[0];
+              const heroSD = sdPact ? getSuddenDeath(sdPact) : null;
+              return (
+                <View style={[
+                  styles.heroCard,
+                  { backgroundColor: colors.card, borderColor: heroSD ? colors.destructive : colors.border, borderWidth: heroSD ? 1.5 : 1 },
+                ]}>
+                  {heroSD && (
+                    <View style={[styles.heroSdPill, { backgroundColor: colors.destructive + "22" }]}>
+                      <View style={[styles.heroSdDot, { backgroundColor: colors.destructive }]} />
+                      <Text style={[styles.heroSdText, { color: colors.destructive }]}>SUDDEN DEATH · {heroSD.daysLeft}d LEFT</Text>
+                    </View>
+                  )}
+                  <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
+                    {heroSD ? `Don't blink. ${heroPact.habit} costs ${heroSD.yourStake.toFixed(2)} MON if you miss.` : "You have check-ins pending."}
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      router.push(`/check-in/${heroPact.id}`);
+                    }}
+                  >
+                    <LinearGradient
+                      colors={heroSD ? ["#dc2626", "#7f1d1d"] : [colors.primary, "#6B4FE8"]}
+                      style={styles.heroBtn}
+                      start={{ x: 0, y: 0 }}
+                      end={{ x: 1, y: 1 }}
+                    >
+                      <Text style={styles.heroBtnText}>{heroSD ? "SAVE THE STREAK" : "CHECK IN"}</Text>
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              );
+            })()
           ) : (
             <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
               <Ionicons name="flame" size={32} color={colors.accent} style={{ marginBottom: 8 }} />
@@ -86,18 +105,32 @@ export default function HomeScreen() {
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Active Pacts</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pactsScroll}>
-            {pacts.map((pact) => (
-              <TouchableOpacity key={pact.id} onPress={() => router.push(`/pact/${pact.id}`)}>
-                <View style={[styles.pactCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Text style={[styles.pactHabit, { color: colors.text }]}>{pact.habit}</Text>
-                  <Text style={[styles.pactPartner, { color: colors.mutedForeground }]}>w/ {pact.partnerName}</Text>
-                  <View style={styles.pactFooter}>
-                    <Text style={[styles.pactStreak, { color: colors.accent }]}>Day {pact.currentDay} of {pact.durationDays}</Text>
-                    <Text style={[styles.pactStake, { color: colors.text }]}>{pact.stakePerDay} MON/day</Text>
+            {pacts.map((pact) => {
+              const cardSd = getSuddenDeath(pact);
+              return (
+                <TouchableOpacity key={pact.id} onPress={() => router.push(`/pact/${pact.id}`)}>
+                  <View style={[
+                    styles.pactCard,
+                    { backgroundColor: colors.card, borderColor: cardSd.active ? colors.destructive : colors.border, borderWidth: cardSd.active ? 1.5 : 1 },
+                  ]}>
+                    {cardSd.active && (
+                      <View style={[styles.pactSdTag, { backgroundColor: colors.destructive + "22" }]}>
+                        <View style={[styles.pactSdDot, { backgroundColor: colors.destructive }]} />
+                        <Text style={[styles.pactSdText, { color: colors.destructive }]}>SUDDEN DEATH</Text>
+                      </View>
+                    )}
+                    <Text style={[styles.pactHabit, { color: colors.text }]}>{pact.habit}</Text>
+                    <Text style={[styles.pactPartner, { color: colors.mutedForeground }]}>w/ {pact.partnerName}</Text>
+                    <View style={styles.pactFooter}>
+                      <Text style={[styles.pactStreak, { color: cardSd.active ? colors.destructive : colors.accent }]}>Day {pact.currentDay} of {pact.durationDays}</Text>
+                      <Text style={[styles.pactStake, { color: colors.text }]}>
+                        {cardSd.active ? `${cardSd.yourStake.toFixed(2)} 2x` : `${pact.stakePerDay} MON/day`}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              </TouchableOpacity>
-            ))}
+                </TouchableOpacity>
+              );
+            })}
           </ScrollView>
         </View>
 
@@ -282,4 +315,10 @@ const styles = StyleSheet.create({
   activityMsg: { fontSize: 15, fontFamily: "Inter_500Medium", marginBottom: 2 },
   activityTime: { fontSize: 13, fontFamily: "Inter_400Regular" },
   activityAmount: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  heroSdPill: { flexDirection: "row", alignItems: "center", gap: 8, alignSelf: "center", paddingHorizontal: 10, paddingVertical: 5, borderRadius: 100, marginBottom: 12 },
+  heroSdDot: { width: 7, height: 7, borderRadius: 3.5 },
+  heroSdText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  pactSdTag: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginBottom: 10 },
+  pactSdDot: { width: 6, height: 6, borderRadius: 3 },
+  pactSdText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
 });

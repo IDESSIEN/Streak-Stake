@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { generateAvatarGradient, computePactPnL, getPartnerStake } from "@/lib/pactEngine";
+import { generateAvatarGradient, computePactPnL, getPartnerStake, getSuddenDeath } from "@/lib/pactEngine";
+import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 
@@ -44,6 +45,7 @@ export default function PactDetailScreen() {
   const partnerMisses = settledDays - partnerHits;
   const partnerStakeAmt = getPartnerStake(pact);
   const isForge = !!pact.partnerStakePerDay && pact.partnerStakePerDay !== pact.stakePerDay;
+  const sd = getSuddenDeath(pact);
   const yourGain = partnerMisses * partnerStakeAmt;
   const yourLoss = yourMisses * pact.stakePerDay;
   const maxHits = Math.max(1, yourHits, partnerHits);
@@ -95,6 +97,12 @@ export default function PactDetailScreen() {
             )}
           </View>
         </LinearGradient>
+
+        {sd.active && (
+          <View style={styles.sdSection}>
+            <SuddenDeathBanner pact={pact} sd={sd} />
+          </View>
+        )}
 
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Progress</Text>
@@ -335,4 +343,95 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   forgePillText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  sdSection: { paddingHorizontal: 20, marginBottom: 24 },
+});
+
+function SuddenDeathBanner({ pact, sd }: { pact: import("@/lib/types").Pact; sd: ReturnType<typeof getSuddenDeath> }) {
+  const colors = useColors();
+  const pulse = useSharedValue(1);
+
+  React.useEffect(() => {
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1.35, { duration: 800, easing: Easing.out(Easing.quad) }),
+        withTiming(1, { duration: 800, easing: Easing.in(Easing.quad) })
+      ),
+      -1,
+      false
+    );
+  }, []);
+
+  const dotStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: pulse.value }],
+    opacity: 2 - pulse.value,
+  }));
+
+  return (
+    <LinearGradient
+      colors={["#3a0a0a", "#1a0505"]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={sdStyles.banner}
+    >
+      <View style={[sdStyles.border, { borderColor: colors.destructive }]} />
+      <View style={sdStyles.headerRow}>
+        <View style={sdStyles.dotWrap}>
+          <Animated.View style={[sdStyles.dotPulse, { backgroundColor: colors.destructive }, dotStyle]} />
+          <View style={[sdStyles.dotCore, { backgroundColor: colors.destructive }]} />
+        </View>
+        <Text style={[sdStyles.title, { color: colors.destructive }]}>SUDDEN DEATH</Text>
+        <View style={[sdStyles.daysPill, { backgroundColor: colors.destructive + "33" }]}>
+          <Text style={[sdStyles.daysText, { color: colors.destructive }]}>{sd.daysLeft}d LEFT</Text>
+        </View>
+      </View>
+      <Text style={[sdStyles.subtitle, { color: "#fff" }]}>
+        Tied {sd.yourHits}–{sd.partnerHits}. Stakes are doubled until the finale.
+      </Text>
+      <View style={sdStyles.statsRow}>
+        <View style={sdStyles.statCol}>
+          <Text style={[sdStyles.statLabel, { color: colors.mutedForeground }]}>Your daily</Text>
+          <Text style={[sdStyles.statValue, { color: "#fff" }]}>
+            {sd.yourStake.toFixed(2)} <Text style={[sdStyles.statSlash, { color: colors.destructive }]}>2x</Text>
+          </Text>
+        </View>
+        <View style={[sdStyles.statDivider, { backgroundColor: colors.destructive + "44" }]} />
+        <View style={sdStyles.statCol}>
+          <Text style={[sdStyles.statLabel, { color: colors.mutedForeground }]} numberOfLines={1}>{pact.partnerName} daily</Text>
+          <Text style={[sdStyles.statValue, { color: "#fff" }]}>
+            {sd.partnerStake.toFixed(2)} <Text style={[sdStyles.statSlash, { color: colors.destructive }]}>2x</Text>
+          </Text>
+        </View>
+      </View>
+    </LinearGradient>
+  );
+}
+
+const sdStyles = StyleSheet.create({
+  banner: {
+    padding: 18,
+    borderRadius: 16,
+    overflow: "hidden",
+    position: "relative",
+  },
+  border: {
+    position: "absolute",
+    top: 0, left: 0, right: 0, bottom: 0,
+    borderWidth: 1.5,
+    borderRadius: 16,
+    opacity: 0.6,
+  },
+  headerRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 8 },
+  dotWrap: { width: 14, height: 14, alignItems: "center", justifyContent: "center" },
+  dotPulse: { position: "absolute", width: 14, height: 14, borderRadius: 7 },
+  dotCore: { width: 8, height: 8, borderRadius: 4 },
+  title: { fontSize: 14, fontFamily: "Inter_700Bold", letterSpacing: 2, flex: 1 },
+  daysPill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  daysText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  subtitle: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 20, marginBottom: 14 },
+  statsRow: { flexDirection: "row", alignItems: "center", paddingTop: 12, borderTopWidth: 1, borderTopColor: "rgba(239,68,68,0.25)" },
+  statCol: { flex: 1 },
+  statLabel: { fontSize: 11, fontFamily: "Inter_500Medium", letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 4 },
+  statValue: { fontSize: 17, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  statSlash: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  statDivider: { width: 1, height: 36, marginHorizontal: 14 },
 });
