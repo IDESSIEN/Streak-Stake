@@ -13,9 +13,10 @@ import { useGitHubVerify } from "@/hooks/useGitHubVerify";
 
 type Props = {
   onVerified?: (commitCount: number) => void;
+  onNone?: () => void;
 };
 
-export function GitHubVerifier({ onVerified }: Props) {
+export function GitHubVerifier({ onVerified, onNone }: Props) {
   const colors = useColors();
   const { status, commitCount, username, errorMsg, loadUsername, saveUsername, verify, reset } =
     useGitHubVerify();
@@ -30,6 +31,9 @@ export function GitHubVerifier({ onVerified }: Props) {
   useEffect(() => {
     if (status === "verified" && onVerified) {
       onVerified(commitCount);
+    }
+    if (status === "none" && onNone) {
+      onNone();
     }
   }, [status, commitCount]);
 

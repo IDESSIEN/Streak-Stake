@@ -268,7 +268,8 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       type: "check_in",
       timestamp: Date.now(),
       message: `Checked in: ${pact.habit}`,
-      txHash: generateFakeTxHash()
+      txHash: generateFakeTxHash(),
+      day: currentDay,
     };
 
     const newActivities: ActivityEvent[] = [newActivity];
@@ -349,6 +350,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       message: `${w.partnerName} missed ${w.habit}`,
       amount: w.amount,
       txHash: w.txHash,
+      day: w.day,
     }));
 
     const updatedActivity = [...newActivities, ...activity];

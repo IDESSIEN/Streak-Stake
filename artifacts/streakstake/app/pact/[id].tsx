@@ -7,9 +7,18 @@ import { useColors } from "@/hooks/useColors";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { generateAvatarGradient, computePactPnL, getPartnerStake, getSuddenDeath, getBondHealth } from "@/lib/pactEngine";
 import { StreakHeatmap } from "@/components/StreakHeatmap";
+import { TxHashLink } from "@/components/TxHashLink";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+
+const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const DAY_SHORT   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+function dayLabel(startDate: number, day: number): string {
+  const d = new Date(startDate + (day - 1) * 86400000);
+  return `${DAY_SHORT[d.getDay()]} ${MONTH_SHORT[d.getMonth()]} ${d.getDate()}`;
+}
 
 export default function PactDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -264,27 +273,77 @@ export default function PactDetailScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Activity</Text>
-          {pactActivity.length === 0 ? (
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No activity yet.</Text>
-          ) : (
-            pactActivity.map((act) => (
-              <View key={act.id} style={styles.activityItem}>
-                <View style={[styles.activityIcon, { backgroundColor: colors.secondary }]}>
-                  <Feather name={act.type.includes('missed') ? "x" : "check"} size={16} color={act.type.includes('missed') ? colors.destructive : colors.primary} />
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Day Log</Text>
+          {Array.from({ length: pact.currentDay }, (_, i) => pact.currentDay - i).map((day) => {
+            const ci = pact.checkIns[day];
+            const isToday = day === pact.currentDay;
+            const isFuture = day > pact.currentDay;
+            const isLast = day === 1;
+            const youChecked = ci?.you === true;
+            const partnerChecked = ci?.partner === true;
+            const youMissed = !isToday && !isFuture && ci?.you === false;
+            const partnerMissed = !isToday && !isFuture && ci?.partner === false;
+            const winAmt = partnerMissed ? getPartnerStake(pact) : 0;
+            const lossAmt = youMissed ? pact.stakePerDay : 0;
+            const netAmt = winAmt - lossAmt;
+            const actEvent = pactActivity.find(a => a.day === day && a.txHash);
+            return (
+              <View key={day} style={styles.tlRow}>
+                <View style={styles.tlLeft}>
+                  <View style={[
+                    styles.tlDot,
+                    isToday && { backgroundColor: colors.accent, borderColor: colors.accent },
+                    youChecked && !isToday && { backgroundColor: colors.primary, borderColor: colors.primary },
+                    youMissed && { backgroundColor: colors.destructive, borderColor: colors.destructive },
+                    isFuture && { backgroundColor: colors.muted, borderColor: colors.border },
+                  ]} />
+                  {!isLast && <View style={[styles.tlLine, { backgroundColor: colors.border }]} />}
                 </View>
-                <View style={styles.activityContent}>
-                  <Text style={[styles.activityMsg, { color: colors.text }]}>{act.message}</Text>
-                  <Text style={[styles.activityTime, { color: colors.mutedForeground }]}>Recently</Text>
+                <View style={[styles.tlCard, { backgroundColor: colors.card, borderColor: isToday ? colors.accent + "55" : colors.border }]}>
+                  <View style={styles.tlCardTop}>
+                    <View style={styles.tlDayInfo}>
+                      <Text style={[styles.tlDayNum, { color: isToday ? colors.accent : colors.text }]}>
+                        Day {day}{isToday ? " · Today" : ""}
+                      </Text>
+                      <Text style={[styles.tlDate, { color: colors.mutedForeground }]}>
+                        {dayLabel(pact.startDate, day)}
+                      </Text>
+                    </View>
+                    {netAmt !== 0 && (
+                      <Text style={[styles.tlAmount, { color: netAmt > 0 ? colors.primary : colors.destructive }]}>
+                        {netAmt > 0 ? "+" : ""}{netAmt.toFixed(2)} MON
+                      </Text>
+                    )}
+                  </View>
+                  <View style={styles.tlPills}>
+                    <View style={[styles.tlPill, { backgroundColor: youChecked ? colors.primary + "22" : youMissed ? colors.destructive + "22" : colors.muted }]}>
+                      <Feather
+                        name={youChecked ? "check" : youMissed ? "x" : "clock"}
+                        size={11}
+                        color={youChecked ? colors.primary : youMissed ? colors.destructive : colors.mutedForeground}
+                      />
+                      <Text style={[styles.tlPillText, { color: youChecked ? colors.primary : youMissed ? colors.destructive : colors.mutedForeground }]}>
+                        You
+                      </Text>
+                    </View>
+                    <View style={[styles.tlPill, { backgroundColor: partnerChecked ? colors.accent + "22" : partnerMissed ? colors.destructive + "22" : colors.muted }]}>
+                      <Feather
+                        name={partnerChecked ? "check" : partnerMissed ? "x" : "clock"}
+                        size={11}
+                        color={partnerChecked ? colors.accent : partnerMissed ? colors.destructive : colors.mutedForeground}
+                      />
+                      <Text style={[styles.tlPillText, { color: partnerChecked ? colors.accent : partnerMissed ? colors.destructive : colors.mutedForeground }]}>
+                        {pact.partnerName.split(".")[0]}
+                      </Text>
+                    </View>
+                    {actEvent?.txHash && (
+                      <TxHashLink txHash={actEvent.txHash} />
+                    )}
+                  </View>
                 </View>
-                {act.amount && (
-                  <Text style={[styles.activityAmount, { color: colors.accent }]}>
-                    {act.amount > 0 ? "+" : ""}{act.amount} MON
-                  </Text>
-                )}
               </View>
-            ))
-          )}
+            );
+          })}
         </View>
       </ScrollView>
 
@@ -335,13 +394,34 @@ const styles = StyleSheet.create({
   pnlValue: { fontSize: 15, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
   pnlDivider: { height: 1, marginVertical: 8 },
   pnlTotal: { fontSize: 18, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
-  activityItem: { flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#1f1f24", gap: 12 },
-  activityIcon: { width: 32, height: 32, borderRadius: 16, alignItems: "center", justifyContent: "center" },
-  activityContent: { flex: 1 },
-  activityMsg: { fontSize: 15, fontFamily: "Inter_500Medium", marginBottom: 2 },
-  activityTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  activityAmount: { fontSize: 15, fontFamily: "Inter_700Bold" },
   emptyText: { fontSize: 15, fontFamily: "Inter_400Regular" },
+  tlRow: { flexDirection: "row", gap: 12, marginBottom: 0 },
+  tlLeft: { width: 20, alignItems: "center" },
+  tlDot: {
+    width: 14,
+    height: 14,
+    borderRadius: 7,
+    borderWidth: 2,
+    borderColor: "#1f1f24",
+    backgroundColor: "#1a1a1f",
+    marginTop: 14,
+  },
+  tlLine: { width: 2, flex: 1, minHeight: 12 },
+  tlCard: {
+    flex: 1,
+    borderRadius: 12,
+    borderWidth: 1,
+    padding: 12,
+    marginBottom: 10,
+  },
+  tlCardTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 8 },
+  tlDayInfo: { flex: 1 },
+  tlDayNum: { fontSize: 13, fontFamily: "Inter_700Bold", marginBottom: 2 },
+  tlDate: { fontSize: 11, fontFamily: "Inter_400Regular" },
+  tlAmount: { fontSize: 13, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
+  tlPills: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  tlPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 100 },
+  tlPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   ctaContainer: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingTop: 20, backgroundColor: "#080808" },
   ctaBtnWrapper: { width: "100%" },
   ctaBtn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },

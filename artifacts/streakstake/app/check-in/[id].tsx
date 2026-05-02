@@ -17,6 +17,7 @@ export default function CheckInModal() {
   const router = useRouter();
   const [checked, setChecked] = useState(false);
   const [ghCommits, setGhCommits] = useState<number | null>(null);
+  const [ghStatus, setGhStatus] = useState<"idle" | "none" | "verified">("idle");
 
   const pact = pacts.find(p => p.id === id);
 
@@ -31,8 +32,11 @@ export default function CheckInModal() {
   const lockedOut = alreadyDone && !checked;
   const isGitHub = pact.verificationType === "github";
 
+  const ghVerified = isGitHub ? (ghCommits !== null && ghCommits > 0) : true;
+  const canCheckIn = !checked && !lockedOut && ghVerified;
+
   const handleCheckIn = async () => {
-    if (checked || lockedOut) return;
+    if (!canCheckIn) return;
 
     Haptics.impactAsync(isSD ? Haptics.ImpactFeedbackStyle.Heavy : Haptics.ImpactFeedbackStyle.Medium);
     scale.value = withSequence(withSpring(0.9), withSpring(1.1), withSpring(1));
@@ -56,25 +60,27 @@ export default function CheckInModal() {
 
   const flameColor = checked || alreadyDone
     ? colors.primary
-    : isSD
-      ? colors.destructive
-      : colors.accent;
-
-  const btnGradient: [string, string] = checked || alreadyDone
-    ? ["#4ade80", "#22c55e"]
-    : ghCommits !== null && ghCommits > 0
-      ? ["#4ade80", "#16a34a"]
+    : ghVerified && isGitHub
+      ? "#4ade80"
       : isSD
-        ? ["#dc2626", "#7f1d1d"]
-        : [colors.primary, "#6B4FE8"];
+        ? colors.destructive
+        : colors.accent;
 
-  const btnLabel = checked || alreadyDone
-    ? null
-    : ghCommits !== null && ghCommits > 0
-      ? `CHECK IN  (${ghCommits} commits)`
-      : isSD
-        ? "SAVE THE STREAK"
-        : "HOLD TO CHECK IN";
+  const btnGradient: [string, string] =
+    checked || alreadyDone ? ["#4ade80", "#22c55e"]
+    : ghCommits !== null && ghCommits > 0 ? ["#4ade80", "#16a34a"]
+    : isGitHub && ghStatus === "none" ? ["#7f1d1d", "#3a0a0a"]
+    : isGitHub ? ["#1a1a1f", "#111113"]
+    : isSD ? ["#dc2626", "#7f1d1d"]
+    : [colors.primary, "#6B4FE8"];
+
+  const btnLabel =
+    checked || alreadyDone ? null
+    : ghCommits !== null && ghCommits > 0 ? `${ghCommits} COMMIT${ghCommits !== 1 ? "S" : ""}\nCHECK IN`
+    : isGitHub && ghStatus === "none" ? "NO COMMITS\nTODAY"
+    : isGitHub ? "VERIFY\nCOMMITS"
+    : isSD ? "SAVE THE STREAK"
+    : "HOLD TO CHECK IN";
 
   return (
     <View style={[styles.container, { backgroundColor: isSD ? "#15050a" : colors.background }]}>
@@ -105,29 +111,24 @@ export default function CheckInModal() {
         <Text style={[styles.partnerText, { color: colors.mutedForeground }]}>with {pact.partnerName}</Text>
       </View>
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {isGitHub && !alreadyDone && !checked && (
-          <GitHubVerifier onVerified={(count) => setGhCommits(count)} />
-        )}
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
 
-        {isGitHub && (ghCommits === null) && !alreadyDone && !checked && (
-          <View style={[styles.manualNote, { borderColor: colors.border }]}>
-            <Feather name="info" size={13} color={colors.mutedForeground} />
-            <Text style={[styles.manualNoteText, { color: colors.mutedForeground }]}>
-              Verification is optional — you can always check in manually below.
-            </Text>
-          </View>
+        {isGitHub && !alreadyDone && !checked && (
+          <GitHubVerifier
+            onVerified={(count) => {
+              setGhCommits(count);
+              setGhStatus("verified");
+            }}
+            onNone={() => setGhStatus("none")}
+          />
         )}
 
         <View style={styles.center}>
           <Animated.View style={flameStyle}>
             <Ionicons
-              name={ghCommits !== null && ghCommits > 0 && !checked ? "git-commit-outline" : "flame"}
-              size={ghCommits !== null && ghCommits > 0 && !checked ? 90 : 120}
-              color={ghCommits !== null && ghCommits > 0 && !checked ? "#4ade80" : flameColor}
+              name={ghVerified && isGitHub && !checked ? "git-commit-outline" : "flame"}
+              size={ghVerified && isGitHub && !checked ? 90 : 120}
+              color={flameColor}
             />
           </Animated.View>
 
@@ -147,20 +148,40 @@ export default function CheckInModal() {
               {sd.daysLeft} day{sd.daysLeft === 1 ? "" : "s"} left · 2x stakes
             </Text>
           )}
+          {isGitHub && !ghVerified && !alreadyDone && !checked && ghStatus !== "none" && (
+            <Text style={[styles.lockHint, { color: colors.mutedForeground }]}>
+              Push at least one commit to a public repo to unlock check-in
+            </Text>
+          )}
+          {isGitHub && ghStatus === "none" && !checked && (
+            <Text style={[styles.lockHint, { color: colors.destructive }]}>
+              No public commits found today — push code to unlock
+            </Text>
+          )}
         </View>
 
         <View style={styles.footer}>
-          <TouchableOpacity onPress={handleCheckIn} activeOpacity={0.9} disabled={checked || lockedOut}>
+          <TouchableOpacity
+            onPress={handleCheckIn}
+            activeOpacity={canCheckIn ? 0.9 : 1}
+            disabled={!canCheckIn}
+          >
             <Animated.View style={[
               styles.btnWrapper,
               btnStyle,
-              isSD && !checked && !lockedOut && styles.btnGlow,
-              ghCommits !== null && ghCommits > 0 && !checked && styles.btnGlowGreen,
+              isSD && canCheckIn && styles.btnGlowRed,
+              ghVerified && isGitHub && !checked && styles.btnGlowGreen,
+              !canCheckIn && !checked && !lockedOut && { opacity: 0.5 },
               lockedOut && { opacity: 0.85 },
             ]}>
               <LinearGradient colors={btnGradient} style={styles.btn}>
                 {checked || alreadyDone ? (
                   <Feather name="check" size={40} color="#fff" />
+                ) : !canCheckIn && isGitHub ? (
+                  <>
+                    <Feather name="lock" size={24} color="#fff" style={{ opacity: 0.6, marginBottom: 6 }} />
+                    <Text style={[styles.btnText, { opacity: 0.7 }]}>{btnLabel}</Text>
+                  </>
                 ) : (
                   <Text style={styles.btnText}>{btnLabel}</Text>
                 )}
@@ -196,28 +217,20 @@ const styles = StyleSheet.create({
   habitText: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", marginBottom: 8 },
   partnerText: { fontSize: 18, fontFamily: "Inter_400Regular" },
   scrollContent: { paddingBottom: 40 },
-  manualNote: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 16,
-  },
-  manualNoteText: {
-    flex: 1,
-    fontSize: 12,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 17,
-  },
   center: { alignItems: "center", paddingVertical: 24 },
   successText: { fontSize: 24, fontFamily: "Inter_700Bold", marginTop: 32 },
   sdSubtext: { fontSize: 16, fontFamily: "Inter_700Bold", marginTop: 24, letterSpacing: 1 },
+  lockHint: {
+    fontSize: 13,
+    fontFamily: "Inter_500Medium",
+    textAlign: "center",
+    marginTop: 20,
+    lineHeight: 20,
+    paddingHorizontal: 16,
+  },
   footer: { alignItems: "center", marginTop: 8 },
   btnWrapper: { width: 200, height: 200, borderRadius: 100, overflow: "hidden" },
-  btnGlow: {
+  btnGlowRed: {
     shadowColor: "#dc2626",
     shadowOpacity: 0.7,
     shadowRadius: 32,
@@ -232,5 +245,5 @@ const styles = StyleSheet.create({
     elevation: 16,
   },
   btn: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20 },
-  btnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold", textAlign: "center" },
+  btnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 22 },
 });

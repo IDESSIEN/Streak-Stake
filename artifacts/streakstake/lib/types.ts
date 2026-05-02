@@ -59,6 +59,7 @@ export type ActivityEvent = {
   message: string;
   amount?: number;
   txHash?: string;
+  day?: number;
 };
 
 export type LeaderboardEntry = {
