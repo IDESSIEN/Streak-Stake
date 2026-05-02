@@ -7,6 +7,7 @@ import { useColors } from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { generateAvatarGradient } from "@/lib/pactEngine";
+import { TxHashLink } from "@/components/TxHashLink";
 
 type LedgerEntry = {
   id: string;
@@ -16,6 +17,7 @@ type LedgerEntry = {
   amount: number;
   partnerName: string;
   habit: string;
+  txHash?: string;
 };
 
 const MONTH_NAMES = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -45,6 +47,7 @@ export default function VaultScreen() {
           amount: Math.abs(a.amount as number),
           partnerName: meta.partnerName,
           habit: meta.habit,
+          txHash: a.txHash,
         };
       })
       .sort((a, b) => b.timestamp - a.timestamp);
@@ -261,9 +264,12 @@ export default function VaultScreen() {
                         <Text style={[styles.entryHabit, { color: colors.text }]} numberOfLines={1}>
                           {isWin ? `${e.partnerName} missed` : `You missed`}
                         </Text>
-                        <Text style={[styles.entrySub, { color: colors.mutedForeground }]} numberOfLines={1}>
-                          {e.habit} · {formatRelativeTime(e.timestamp)}
-                        </Text>
+                        <View style={styles.entrySubRow}>
+                          <Text style={[styles.entrySub, { color: colors.mutedForeground }]} numberOfLines={1}>
+                            {e.habit} · {formatRelativeTime(e.timestamp)}
+                          </Text>
+                          {e.txHash && <TxHashLink txHash={e.txHash} />}
+                        </View>
                       </View>
                       <View style={styles.entryRight}>
                         <Text style={[styles.entryAmount, { color: isWin ? colors.primary : colors.destructive }]}>
@@ -320,6 +326,7 @@ const styles = StyleSheet.create({
   entryAvatar: { width: 36, height: 36, borderRadius: 12 },
   entryMain: { flex: 1 },
   entryHabit: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
+  entrySubRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   entrySub: { fontSize: 12, fontFamily: "Inter_500Medium" },
   entryRight: { alignItems: "flex-end" },
   entryAmount: { fontSize: 17, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },

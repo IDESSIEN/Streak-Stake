@@ -5,7 +5,8 @@ import { useColors } from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
-import { generateFakeTxHash, shortenAddress } from "@/lib/pactEngine";
+import { generateFakeTxHash } from "@/lib/pactEngine";
+import { TxHashBlock } from "@/components/TxHashLink";
 
 export default function SuccessScreen() {
   const colors = useColors();
@@ -24,25 +25,25 @@ export default function SuccessScreen() {
             <Feather name="check" size={48} color="#fff" />
           </LinearGradient>
         </View>
-        
+
         <Text style={[styles.title, { color: colors.text }]}>Pact Deployed</Text>
         <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-          Your MON has been locked in escrow. Don't miss a day.
+          Your MON has been locked in escrow on Monad Testnet. Don't miss a day.
         </Text>
 
-        <View style={[styles.txBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.txLabel, { color: colors.mutedForeground }]}>Transaction Hash</Text>
-          <Text style={[styles.txHash, { color: colors.primary }]}>{shortenAddress(txHash)}...{txHash.slice(-4)}</Text>
-        </View>
+        <TxHashBlock txHash={txHash} />
+
+        <Text style={[styles.explorerHint, { color: colors.mutedForeground }]}>
+          Tap to verify on Monad Testnet Explorer
+        </Text>
       </View>
 
       <View style={styles.footer}>
-        <TouchableOpacity 
-          style={styles.btnWrapper} 
+        <TouchableOpacity
+          style={styles.btnWrapper}
           onPress={() => {
             router.dismissAll();
-            // In a real app we'd navigate to the specific new pact, but returning home is safe
-            router.replace("/"); 
+            router.replace("/");
           }}
         >
           <LinearGradient colors={[colors.primary, "#6B4FE8"]} style={styles.btn}>
@@ -56,16 +57,14 @@ export default function SuccessScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, justifyContent: "space-between" },
-  content: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24 },
+  content: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 0 },
   iconWrapper: { marginBottom: 32 },
   iconCircle: { width: 96, height: 96, borderRadius: 48, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 32, fontFamily: "Inter_700Bold", marginBottom: 16, textAlign: "center" },
-  subtitle: { fontSize: 16, fontFamily: "Inter_400Regular", textAlign: "center", marginBottom: 48, lineHeight: 24 },
-  txBox: { padding: 16, borderRadius: 12, borderWidth: 1, alignItems: "center", width: "100%" },
-  txLabel: { fontSize: 12, fontFamily: "Inter_500Medium", textTransform: "uppercase", marginBottom: 8 },
-  txHash: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  subtitle: { fontSize: 16, fontFamily: "Inter_400Regular", textAlign: "center", marginBottom: 28, lineHeight: 24 },
+  explorerHint: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 10, textAlign: "center" },
   footer: { padding: 20, paddingBottom: 40 },
   btnWrapper: { width: "100%" },
   btn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },
-  btnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" }
+  btnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
 });

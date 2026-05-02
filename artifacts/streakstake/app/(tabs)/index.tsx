@@ -25,6 +25,7 @@ import Animated, {
 import { getSuddenDeath, isCheckedInToday, generateCoachingMessage } from "@/lib/pactEngine";
 import { useDailyTick } from "@/hooks/useDailyTick";
 import { useMarketData, getFngColor } from "@/hooks/useMarketData";
+import { TxHashLink } from "@/components/TxHashLink";
 
 export default function HomeScreen() {
   const { wallet, pacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
@@ -486,14 +487,22 @@ export default function HomeScreen() {
                   <Text style={[styles.activityMsg, { color: colors.text }]}>
                     {act.message}
                   </Text>
-                  <Text
-                    style={[
-                      styles.activityTime,
-                      { color: colors.mutedForeground },
-                    ]}
-                  >
-                    Recently
-                  </Text>
+                  <View style={styles.activityMeta}>
+                    <Text
+                      style={[
+                        styles.activityTime,
+                        { color: colors.mutedForeground },
+                      ]}
+                    >
+                      Recently
+                    </Text>
+                    {act.txHash && (
+                      <>
+                        <Text style={[styles.activityDot, { color: colors.mutedForeground }]}>·</Text>
+                        <TxHashLink txHash={act.txHash} />
+                      </>
+                    )}
+                  </View>
                 </View>
                 {act.amount && (
                   <Text style={[styles.activityAmount, { color: colors.accent }]}>
@@ -784,7 +793,9 @@ const styles = StyleSheet.create({
   },
   activityContent: { flex: 1 },
   activityMsg: { fontSize: 15, fontFamily: "Inter_500Medium", marginBottom: 2 },
+  activityMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
   activityTime: { fontSize: 13, fontFamily: "Inter_400Regular" },
+  activityDot: { fontSize: 13 },
   activityAmount: { fontSize: 15, fontFamily: "Inter_700Bold" },
 
   heroSdPill: {
