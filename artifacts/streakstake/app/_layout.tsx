@@ -57,6 +57,9 @@ function RootLayoutNav() {
         <Stack.Screen name="create" options={{ presentation: "modal", headerShown: false }} />
         <Stack.Screen name="check-in/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
         <Stack.Screen name="vault" options={{ title: "Forfeit Vault", headerBackTitle: "Back" }} />
+        <Stack.Screen name="tools/meditation" options={{ headerShown: false }} />
+        <Stack.Screen name="tools/journal" options={{ headerShown: false }} />
+        <Stack.Screen name="tools/hydration" options={{ headerShown: false }} />
       </Stack>
       <MilestoneModal />
     </>

@@ -6,6 +6,7 @@ import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { generateAvatarGradient, computePactPnL, getPartnerStake, getSuddenDeath, getBondHealth } from "@/lib/pactEngine";
+import { StreakHeatmap } from "@/components/StreakHeatmap";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -54,22 +55,6 @@ export default function PactDetailScreen() {
   const maxHits = Math.max(1, yourHits, partnerHits);
   const youAhead = yourHits > partnerHits;
   const tied = yourHits === partnerHits;
-
-  // Generate 30-day grid data
-  const gridDays = Array.from({ length: pact.durationDays }).map((_, i) => {
-    const day = i + 1;
-    if (day > pact.currentDay) return "future";
-    if (day === pact.currentDay) {
-      if (pact.checkIns[day]?.you) return "done";
-      return "today";
-    }
-    const checkIn = pact.checkIns[day];
-    if (!checkIn) return "missed_both";
-    if (checkIn.you && checkIn.partner) return "done";
-    if (!checkIn.you) return "missed_you";
-    if (!checkIn.partner) return "missed_partner";
-    return "done";
-  });
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -172,25 +157,8 @@ export default function PactDetailScreen() {
         </View>
 
         <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Progress</Text>
-          <View style={styles.gridContainer}>
-            {gridDays.map((status, index) => {
-              let bg = colors.card;
-              let border = colors.border;
-              if (status === "done") { bg = colors.primary; border = colors.primary; }
-              else if (status === "missed_you") { bg = colors.destructive; border = colors.destructive; }
-              else if (status === "missed_partner") { bg = colors.accent; border = colors.accent; }
-              else if (status === "missed_both") { bg = colors.muted; border = colors.border; }
-              else if (status === "today") { bg = colors.card; border = colors.primary; }
-
-              return (
-                <View key={index} style={styles.gridCellWrapper}>
-                  <View style={[styles.gridCell, { backgroundColor: bg, borderColor: border }]} />
-                  <Text style={[styles.gridDayLabel, { color: colors.mutedForeground }]}>{index + 1}</Text>
-                </View>
-              );
-            })}
-          </View>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Streak Calendar</Text>
+          <StreakHeatmap pact={pact} />
         </View>
 
         <View style={styles.section}>

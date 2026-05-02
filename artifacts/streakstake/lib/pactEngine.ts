@@ -148,3 +148,57 @@ export function simulatePartnerActivity(pact: Pact): { partnerCheckedIn: boolean
   const partnerMissed = Math.random() < 0.15;
   return { partnerCheckedIn, partnerMissed };
 }
+
+export function generateCoachingMessage(
+  pacts: Pact[],
+  activity: ActivityEvent[],
+  balance: number
+): string {
+  const activePacts = pacts.filter((p) => p.status === "active");
+  const pendingToday = activePacts.filter((p) => !isCheckedInToday(p));
+
+  const recentWin = activity
+    .filter(
+      (a) =>
+        a.type === "partner_missed" &&
+        a.amount &&
+        Date.now() - a.timestamp < 48 * 3600 * 1000
+    )
+    .sort((a, b) => b.timestamp - a.timestamp)[0];
+
+  const totalCheckIns = activity.filter((a) => a.type === "check_in").length;
+  const totalMisses = activity.filter((a) => a.type === "you_missed").length;
+  const winRate =
+    totalCheckIns + totalMisses === 0
+      ? 100
+      : Math.round((totalCheckIns / (totalCheckIns + totalMisses)) * 100);
+
+  if (activePacts.length === 0) {
+    return "Create a pact and put real skin in the game. Discipline without stakes fades fast.";
+  }
+
+  if (pendingToday.length === 0) {
+    const best = activePacts.sort((a, b) => b.currentDay - a.currentDay)[0];
+    return `All ${activePacts.length} pact${activePacts.length === 1 ? "" : "s"} secured today. Day ${best.currentDay} locked in.`;
+  }
+
+  if (recentWin) {
+    return `Your consistency earned +${(recentWin.amount ?? 0).toFixed(2)} MON when your partner slipped. Discipline compounds.`;
+  }
+
+  const best = activePacts.sort((a, b) => b.currentDay - a.currentDay)[0];
+
+  if (best.currentDay <= 3) {
+    return "The first week separates intent from commitment. Check in and make it real.";
+  }
+
+  if (totalMisses === 0 && totalCheckIns >= 5) {
+    return `${totalCheckIns} check-ins, zero misses. Perfect record — protect it.`;
+  }
+
+  if (winRate >= 80) {
+    return `${winRate}% check-in rate. Most people fold when habits have a price. You haven't.`;
+  }
+
+  return `Day ${best.currentDay} of ${best.durationDays}. ${pendingToday.length} check-in${pendingToday.length === 1 ? "" : "s"} remaining today.`;
+}

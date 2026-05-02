@@ -9,6 +9,8 @@ import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import { Feather } from "@expo/vector-icons";
 import { shortenAddress, generateAvatarGradient, computePactPnL } from "@/lib/pactEngine";
+import { computeBadges } from "@/lib/badges";
+import { BadgeShelf } from "@/components/BadgeShelf";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
 import * as Clipboard from "expo-clipboard";
@@ -220,6 +222,7 @@ export default function ProfileScreen() {
   const completedPacts = pacts.filter(p => p.status === "completed").length;
   const totalWon = pacts.reduce((acc, pact) => acc + computePactPnL(pact), 0);
   const currentStreak = pacts.reduce((acc, pact) => acc + pact.currentDay, 0);
+  const badges = React.useMemo(() => computeBadges(pacts, activity, wallet), [pacts, activity, wallet]);
 
   const [c1, c2] = generateAvatarGradient(wallet.address);
 
@@ -388,6 +391,11 @@ export default function ProfileScreen() {
           </View>
         </TouchableOpacity>
 
+        <View style={styles.badgesSection}>
+          <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Achievements</Text>
+          <BadgeShelf badges={badges} />
+        </View>
+
         <View style={styles.settingsSection}>
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Settings</Text>
           <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]}>
@@ -472,6 +480,7 @@ const styles = StyleSheet.create({
   vaultRight: { flexDirection: "row", alignItems: "center", gap: 6 },
   vaultNet: { fontSize: 16, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"] },
 
+  badgesSection: { paddingHorizontal: 20, marginBottom: 32 },
   settingsSection: { paddingHorizontal: 20 },
   sectionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", marginBottom: 8, marginLeft: 4 },
   settingRow: { flexDirection: "row", alignItems: "center", paddingVertical: 16, borderBottomWidth: 1 },
