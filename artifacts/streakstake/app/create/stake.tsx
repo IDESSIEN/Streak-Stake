@@ -10,12 +10,13 @@ const DURATIONS = [7, 14, 30, 60, 90];
 const STAKES = [0.01, 0.05, 0.1, 0.25, 0.5];
 
 export default function CreateStep3() {
-  const { habit, partnerName, partnerAddress, templateStake, templateDuration } = useLocalSearchParams<{
+  const { habit, partnerName, partnerAddress, templateStake, templateDuration, verificationType } = useLocalSearchParams<{
     habit: string;
     partnerName: string;
     partnerAddress: string;
     templateStake?: string;
     templateDuration?: string;
+    verificationType?: string;
   }>();
   const initialStake = templateStake ? parseFloat(templateStake) : 0.1;
   const initialDuration = templateDuration ? parseInt(templateDuration, 10) : 30;
@@ -40,6 +41,7 @@ export default function CreateStep3() {
     if (forgeMode && partnerStake !== stake) {
       params.partnerStake = partnerStake.toString();
     }
+    if (verificationType) params.verificationType = verificationType;
     router.push({ pathname: "/create/review", params });
   };
 

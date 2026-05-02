@@ -8,13 +8,14 @@ import { usePacts } from "@/lib/PactsContext";
 import * as Haptics from "expo-haptics";
 
 export default function CreateStep4() {
-  const { habit, partnerName, partnerAddress, duration, stake, partnerStake } = useLocalSearchParams<{
+  const { habit, partnerName, partnerAddress, duration, stake, partnerStake, verificationType } = useLocalSearchParams<{
     habit: string;
     partnerName: string;
     partnerAddress: string;
     duration: string;
     stake: string;
     partnerStake?: string;
+    verificationType?: string;
   }>();
   const colors = useColors();
   const router = useRouter();
@@ -40,6 +41,7 @@ export default function CreateStep4() {
         stakePerDay: stakeNum,
         partnerStakePerDay: isForge ? partnerStakeNum : undefined,
         startDate: Date.now(),
+        verificationType: verificationType === "github" ? "github" : undefined,
       });
       router.replace("/create/success");
     }, 1500);

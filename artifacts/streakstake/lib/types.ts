@@ -35,6 +35,7 @@ export type Pact = {
   currentDay: number;
   bonds?: Bond[];
   lastCheckInAt?: number;
+  verificationType?: "github";
 };
 
 export type ActivityEventType =

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
@@ -8,6 +8,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Animated, { useSharedValue, useAnimatedStyle, withSpring, withSequence } from "react-native-reanimated";
 import { getSuddenDeath, isCheckedInToday } from "@/lib/pactEngine";
+import { GitHubVerifier } from "@/components/GitHubVerifier";
 
 export default function CheckInModal() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,6 +16,7 @@ export default function CheckInModal() {
   const colors = useColors();
   const router = useRouter();
   const [checked, setChecked] = useState(false);
+  const [ghCommits, setGhCommits] = useState<number | null>(null);
 
   const pact = pacts.find(p => p.id === id);
 
@@ -27,6 +29,7 @@ export default function CheckInModal() {
   const isSD = sd.active;
   const alreadyDone = isCheckedInToday(pact);
   const lockedOut = alreadyDone && !checked;
+  const isGitHub = pact.verificationType === "github";
 
   const handleCheckIn = async () => {
     if (checked || lockedOut) return;
@@ -59,9 +62,19 @@ export default function CheckInModal() {
 
   const btnGradient: [string, string] = checked || alreadyDone
     ? ["#4ade80", "#22c55e"]
-    : isSD
-      ? ["#dc2626", "#7f1d1d"]
-      : [colors.primary, "#6B4FE8"];
+    : ghCommits !== null && ghCommits > 0
+      ? ["#4ade80", "#16a34a"]
+      : isSD
+        ? ["#dc2626", "#7f1d1d"]
+        : [colors.primary, "#6B4FE8"];
+
+  const btnLabel = checked || alreadyDone
+    ? null
+    : ghCommits !== null && ghCommits > 0
+      ? `CHECK IN  (${ghCommits} commits)`
+      : isSD
+        ? "SAVE THE STREAK"
+        : "HOLD TO CHECK IN";
 
   return (
     <View style={[styles.container, { backgroundColor: isSD ? "#15050a" : colors.background }]}>
@@ -92,44 +105,70 @@ export default function CheckInModal() {
         <Text style={[styles.partnerText, { color: colors.mutedForeground }]}>with {pact.partnerName}</Text>
       </View>
 
-      <View style={styles.center}>
-        <Animated.View style={flameStyle}>
-          <Ionicons name="flame" size={120} color={flameColor} />
-        </Animated.View>
-        {checked && (
-          <Text style={[styles.successText, { color: colors.primary }]}>Day {pact.currentDay} complete!</Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {isGitHub && !alreadyDone && !checked && (
+          <GitHubVerifier onVerified={(count) => setGhCommits(count)} />
         )}
-        {alreadyDone && !checked && (
-          <Text style={[styles.successText, { color: colors.primary }]}>Already checked in today.</Text>
-        )}
-        {alreadyDone && !checked && (
-          <Text style={[styles.sdSubtext, { color: colors.mutedForeground }]}>
-            Next check-in unlocks at midnight.
-          </Text>
-        )}
-        {isSD && !checked && !alreadyDone && (
-          <Text style={[styles.sdSubtext, { color: colors.destructive }]}>
-            {sd.daysLeft} day{sd.daysLeft === 1 ? "" : "s"} left · 2x stakes
-          </Text>
-        )}
-      </View>
 
-      <View style={styles.footer}>
-        <TouchableOpacity onPress={handleCheckIn} activeOpacity={0.9} disabled={checked || lockedOut}>
-          <Animated.View style={[styles.btnWrapper, btnStyle, isSD && !checked && !lockedOut && styles.btnGlow, lockedOut && { opacity: 0.85 }]}>
-            <LinearGradient
-              colors={btnGradient}
-              style={styles.btn}
-            >
-              {checked || alreadyDone ? (
-                <Feather name="check" size={40} color="#fff" />
-              ) : (
-                <Text style={styles.btnText}>{isSD ? "SAVE THE STREAK" : "HOLD TO CHECK IN"}</Text>
-              )}
-            </LinearGradient>
+        {isGitHub && (ghCommits === null) && !alreadyDone && !checked && (
+          <View style={[styles.manualNote, { borderColor: colors.border }]}>
+            <Feather name="info" size={13} color={colors.mutedForeground} />
+            <Text style={[styles.manualNoteText, { color: colors.mutedForeground }]}>
+              Verification is optional — you can always check in manually below.
+            </Text>
+          </View>
+        )}
+
+        <View style={styles.center}>
+          <Animated.View style={flameStyle}>
+            <Ionicons
+              name={ghCommits !== null && ghCommits > 0 && !checked ? "git-commit-outline" : "flame"}
+              size={ghCommits !== null && ghCommits > 0 && !checked ? 90 : 120}
+              color={ghCommits !== null && ghCommits > 0 && !checked ? "#4ade80" : flameColor}
+            />
           </Animated.View>
-        </TouchableOpacity>
-      </View>
+
+          {checked && (
+            <Text style={[styles.successText, { color: colors.primary }]}>Day {pact.currentDay} complete!</Text>
+          )}
+          {alreadyDone && !checked && (
+            <Text style={[styles.successText, { color: colors.primary }]}>Already checked in today.</Text>
+          )}
+          {alreadyDone && !checked && (
+            <Text style={[styles.sdSubtext, { color: colors.mutedForeground }]}>
+              Next check-in unlocks at midnight.
+            </Text>
+          )}
+          {isSD && !checked && !alreadyDone && (
+            <Text style={[styles.sdSubtext, { color: colors.destructive }]}>
+              {sd.daysLeft} day{sd.daysLeft === 1 ? "" : "s"} left · 2x stakes
+            </Text>
+          )}
+        </View>
+
+        <View style={styles.footer}>
+          <TouchableOpacity onPress={handleCheckIn} activeOpacity={0.9} disabled={checked || lockedOut}>
+            <Animated.View style={[
+              styles.btnWrapper,
+              btnStyle,
+              isSD && !checked && !lockedOut && styles.btnGlow,
+              ghCommits !== null && ghCommits > 0 && !checked && styles.btnGlowGreen,
+              lockedOut && { opacity: 0.85 },
+            ]}>
+              <LinearGradient colors={btnGradient} style={styles.btn}>
+                {checked || alreadyDone ? (
+                  <Feather name="check" size={40} color="#fff" />
+                ) : (
+                  <Text style={styles.btnText}>{btnLabel}</Text>
+                )}
+              </LinearGradient>
+            </Animated.View>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -153,13 +192,30 @@ const styles = StyleSheet.create({
   sdDot: { width: 7, height: 7, borderRadius: 3.5 },
   sdBadgeText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1.5 },
   sdBadgeMeta: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
-  header: { alignItems: "center", marginTop: 28 },
-  habitText: { fontSize: 32, fontFamily: "Inter_700Bold", textAlign: "center", marginBottom: 8 },
+  header: { alignItems: "center", marginTop: 28, marginBottom: 20 },
+  habitText: { fontSize: 28, fontFamily: "Inter_700Bold", textAlign: "center", marginBottom: 8 },
   partnerText: { fontSize: 18, fontFamily: "Inter_400Regular" },
-  center: { flex: 1, justifyContent: "center", alignItems: "center" },
+  scrollContent: { paddingBottom: 40 },
+  manualNote: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  manualNoteText: {
+    flex: 1,
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 17,
+  },
+  center: { alignItems: "center", paddingVertical: 24 },
   successText: { fontSize: 24, fontFamily: "Inter_700Bold", marginTop: 32 },
   sdSubtext: { fontSize: 16, fontFamily: "Inter_700Bold", marginTop: 24, letterSpacing: 1 },
-  footer: { marginBottom: 60, alignItems: "center" },
+  footer: { alignItems: "center", marginTop: 8 },
   btnWrapper: { width: 200, height: 200, borderRadius: 100, overflow: "hidden" },
   btnGlow: {
     shadowColor: "#dc2626",
@@ -168,6 +224,13 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
     elevation: 16,
   },
-  btn: { flex: 1, justifyContent: "center", alignItems: "center" },
-  btnText: { color: "#fff", fontSize: 18, fontFamily: "Inter_700Bold", textAlign: "center", width: 140 }
+  btnGlowGreen: {
+    shadowColor: "#4ade80",
+    shadowOpacity: 0.6,
+    shadowRadius: 32,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 16,
+  },
+  btn: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20 },
+  btnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold", textAlign: "center" },
 });

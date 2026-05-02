@@ -28,6 +28,9 @@ export default function CreateStep1() {
     if (selectedTemplate && selectedTemplate.habit === habit) {
       params.templateStake = String(selectedTemplate.stake);
       params.templateDuration = String(selectedTemplate.duration);
+      if (selectedTemplate.verificationType) {
+        params.verificationType = selectedTemplate.verificationType;
+      }
     }
     router.push({ pathname: "/create/partner", params });
   };

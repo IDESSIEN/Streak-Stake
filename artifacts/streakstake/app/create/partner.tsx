@@ -15,7 +15,7 @@ const FRIENDS = [
 ];
 
 export default function CreateStep2() {
-  const { habit, templateStake, templateDuration } = useLocalSearchParams<{ habit: string; templateStake?: string; templateDuration?: string }>();
+  const { habit, templateStake, templateDuration, verificationType } = useLocalSearchParams<{ habit: string; templateStake?: string; templateDuration?: string; verificationType?: string }>();
   const [search, setSearch] = useState("");
   const [selectedPartner, setSelectedPartner] = useState<{name: string, address: string} | null>(null);
   const colors = useColors();
@@ -31,6 +31,7 @@ export default function CreateStep2() {
     };
     if (templateStake) params.templateStake = templateStake;
     if (templateDuration) params.templateDuration = templateDuration;
+    if (verificationType) params.verificationType = verificationType;
     router.push({ pathname: "/create/stake", params });
   };
 
