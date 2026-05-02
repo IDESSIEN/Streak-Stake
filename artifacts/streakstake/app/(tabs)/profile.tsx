@@ -19,6 +19,7 @@ import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { useNotificationSettings, formatReminderTime, ReminderSettings } from "@/hooks/useNotificationSettings";
 import { scheduleReminder, requestReminderPermission } from "@/hooks/useReminderNotification";
+import { getOrCreatePhrase, isPhraseBackedUp, markPhraseConfirmed } from "@/lib/mnemonic";
 
 const PRESETS = [0.5, 1, 2, 5];
 
@@ -152,9 +153,17 @@ export default function ProfileScreen() {
   const [txModal, setTxModal] = useState<"withdraw" | null>(null);
   const [showDepositQR, setShowDepositQR] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
+  const [showBackup, setShowBackup] = useState(false);
+  const [backedUp, setBackedUp] = useState(false);
 
   const { settings: notifSettings, saveSettings: saveNotifSettings, loaded: notifLoaded } = useNotificationSettings();
   const activePacts = pacts.filter(p => p.status === "active");
+
+  useEffect(() => {
+    if (wallet?.address) {
+      isPhraseBackedUp(wallet.address).then(setBackedUp);
+    }
+  }, [wallet?.address]);
 
   const handleNotifToggle = async (val: boolean) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -459,12 +468,42 @@ export default function ProfileScreen() {
             <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
           </TouchableOpacity>
 
+          <TouchableOpacity
+            style={[styles.settingRow, { borderBottomColor: colors.border }]}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setShowBackup(true); }}
+          >
+            <Feather name="shield" size={20} color={backedUp ? colors.primary : "#FF6B35"} />
+            <Text style={[styles.settingText, { color: colors.text }]}>Backup Wallet</Text>
+            {backedUp ? (
+              <View style={[styles.backupPill, { backgroundColor: colors.primary + "22" }]}>
+                <Feather name="check" size={11} color={colors.primary} />
+                <Text style={[styles.backupPillText, { color: colors.primary }]}>Saved</Text>
+              </View>
+            ) : (
+              <View style={[styles.backupPill, { backgroundColor: "#FF6B35" + "22" }]}>
+                <Feather name="alert-triangle" size={11} color="#FF6B35" />
+                <Text style={[styles.backupPillText, { color: "#FF6B35" }]}>Not backed up</Text>
+              </View>
+            )}
+            <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
+          </TouchableOpacity>
+
           <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]} onPress={handleReset}>
             <Feather name="trash-2" size={20} color={colors.destructive} />
             <Text style={[styles.settingText, { color: colors.destructive }]}>Reset Wallet</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <WalletBackupModal
+        visible={showBackup}
+        address={wallet.address}
+        onClose={() => setShowBackup(false)}
+        onConfirmed={() => {
+          setBackedUp(true);
+          setShowBackup(false);
+        }}
+      />
 
       <TimePickerModal
         visible={showTimePicker}
@@ -488,6 +527,231 @@ export default function ProfileScreen() {
     </>
   );
 }
+
+type WalletBackupModalProps = {
+  visible: boolean;
+  address: string;
+  onClose: () => void;
+  onConfirmed: () => void;
+};
+
+function WalletBackupModal({ visible, address, onClose, onConfirmed }: WalletBackupModalProps) {
+  const colors = useColors();
+  const [phrase, setPhrase] = useState<string[]>([]);
+  const [revealed, setRevealed] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (visible) {
+      setRevealed(false);
+      setConfirmed(false);
+      setCopied(false);
+      setLoading(true);
+      getOrCreatePhrase(address).then((p) => {
+        setPhrase(p);
+        setLoading(false);
+      });
+    }
+  }, [visible, address]);
+
+  const handleCopy = async () => {
+    await Clipboard.setStringAsync(phrase.join(" "));
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2500);
+  };
+
+  const handleDone = async () => {
+    await markPhraseConfirmed(address);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    onConfirmed();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={bkStyles.overlay}>
+        <View style={[bkStyles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={bkStyles.scrollWrap}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={bkStyles.scrollContent}
+              keyboardShouldPersistTaps="handled"
+            >
+              {/* Warning banner */}
+              <LinearGradient
+                colors={["#FF6B3522", "#FF3B3011"]}
+                style={[bkStyles.warningBanner, { borderColor: "#FF6B3544" }]}
+              >
+                <Feather name="alert-triangle" size={18} color="#FF6B35" />
+                <Text style={bkStyles.warningText}>
+                  Without this phrase you cannot recover your wallet if you uninstall the app or lose your device.
+                </Text>
+              </LinearGradient>
+
+              {/* Header */}
+              <View style={bkStyles.iconRow}>
+                <View style={[bkStyles.iconWrap, { backgroundColor: colors.primary + "22" }]}>
+                  <Feather name="shield" size={28} color={colors.primary} />
+                </View>
+              </View>
+              <Text style={[bkStyles.title, { color: colors.text }]}>Recovery Phrase</Text>
+              <Text style={[bkStyles.sub, { color: colors.mutedForeground }]}>
+                Write these 12 words in order and store them somewhere safe. Never share them with anyone.
+              </Text>
+
+              {/* Phrase grid */}
+              {loading ? (
+                <View style={bkStyles.loadingRow}>
+                  <Text style={[bkStyles.sub, { color: colors.mutedForeground }]}>Generating phrase...</Text>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  activeOpacity={revealed ? 1 : 0.85}
+                  onPress={() => !revealed && setRevealed(true)}
+                  style={[bkStyles.phraseGrid, { backgroundColor: colors.background, borderColor: colors.border }]}
+                >
+                  {!revealed && (
+                    <View style={bkStyles.blurOverlay}>
+                      <Feather name="eye-off" size={22} color={colors.mutedForeground} />
+                      <Text style={[bkStyles.blurText, { color: colors.mutedForeground }]}>
+                        Tap to reveal your phrase
+                      </Text>
+                    </View>
+                  )}
+                  <View style={[bkStyles.wordGrid, { opacity: revealed ? 1 : 0.07 }]}>
+                    {phrase.map((word, i) => (
+                      <View key={i} style={[bkStyles.wordCell, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                        <Text style={[bkStyles.wordIndex, { color: colors.mutedForeground }]}>{i + 1}</Text>
+                        <Text style={[bkStyles.wordText, { color: colors.text }]}>{word}</Text>
+                      </View>
+                    ))}
+                  </View>
+                </TouchableOpacity>
+              )}
+
+              {/* Copy button */}
+              {revealed && (
+                <TouchableOpacity
+                  onPress={handleCopy}
+                  activeOpacity={0.8}
+                  style={[bkStyles.copyBtn, { backgroundColor: colors.background, borderColor: copied ? colors.primary : colors.border }]}
+                >
+                  <Feather name={copied ? "check" : "copy"} size={15} color={copied ? colors.primary : colors.mutedForeground} />
+                  <Text style={[bkStyles.copyBtnText, { color: copied ? colors.primary : colors.mutedForeground }]}>
+                    {copied ? "Copied to clipboard" : "Copy all 12 words"}
+                  </Text>
+                </TouchableOpacity>
+              )}
+
+              {/* Confirmation checkbox */}
+              {revealed && (
+                <TouchableOpacity
+                  onPress={() => {
+                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                    setConfirmed((v) => !v);
+                  }}
+                  activeOpacity={0.8}
+                  style={[bkStyles.checkRow, { backgroundColor: colors.background, borderColor: confirmed ? colors.primary : colors.border }]}
+                >
+                  <View style={[bkStyles.checkbox, {
+                    backgroundColor: confirmed ? colors.primary : "transparent",
+                    borderColor: confirmed ? colors.primary : colors.mutedForeground,
+                  }]}>
+                    {confirmed && <Feather name="check" size={12} color="#fff" />}
+                  </View>
+                  <Text style={[bkStyles.checkText, { color: colors.text }]}>
+                    I've safely written down my recovery phrase
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </ScrollView>
+          </View>
+
+          {/* Footer actions */}
+          <View style={[bkStyles.footer, { borderTopColor: colors.border, backgroundColor: colors.card }]}>
+            {revealed && confirmed && (
+              <TouchableOpacity onPress={handleDone} activeOpacity={0.85} style={bkStyles.doneBtn}>
+                <LinearGradient
+                  colors={[colors.primary, "#6B4FE8"]}
+                  style={bkStyles.doneBtnGrad}
+                  start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                >
+                  <Feather name="shield" size={16} color="#fff" />
+                  <Text style={bkStyles.doneBtnText}>WALLET BACKED UP</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={onClose} style={bkStyles.cancelBtn}>
+              <Text style={[bkStyles.cancelText, { color: colors.mutedForeground }]}>
+                {revealed && confirmed ? "Cancel" : "Close"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const bkStyles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "#000000cc", justifyContent: "flex-end" },
+  sheet: {
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1,
+    maxHeight: "92%",
+  },
+  scrollWrap: { flexShrink: 1 },
+  scrollContent: { padding: 24, paddingBottom: 8 },
+  warningBanner: {
+    flexDirection: "row", alignItems: "flex-start", gap: 10,
+    padding: 14, borderRadius: 14, borderWidth: 1, marginBottom: 24,
+  },
+  warningText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", color: "#FF6B35", lineHeight: 19 },
+  iconRow: { alignItems: "center", marginBottom: 14 },
+  iconWrap: { width: 60, height: 60, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", textAlign: "center", marginBottom: 8 },
+  sub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, marginBottom: 20 },
+  loadingRow: { alignItems: "center", paddingVertical: 32 },
+  phraseGrid: {
+    borderRadius: 16, borderWidth: 1, padding: 16, marginBottom: 14, overflow: "hidden",
+  },
+  blurOverlay: {
+    position: "absolute", top: 0, left: 0, right: 0, bottom: 0,
+    alignItems: "center", justifyContent: "center", gap: 10, zIndex: 2, borderRadius: 16,
+  },
+  blurText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  wordGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  wordCell: {
+    width: "30%", flexDirection: "row", alignItems: "center", gap: 6,
+    paddingHorizontal: 10, paddingVertical: 10, borderRadius: 10, borderWidth: 1,
+  },
+  wordIndex: { fontSize: 11, fontFamily: "Inter_600SemiBold", width: 16 },
+  wordText: { fontSize: 14, fontFamily: "Inter_600SemiBold", flexShrink: 1 },
+  copyBtn: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
+    borderWidth: 1.5, borderRadius: 12, paddingVertical: 13, marginBottom: 14,
+  },
+  copyBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
+  checkRow: {
+    flexDirection: "row", alignItems: "center", gap: 12,
+    borderWidth: 1.5, borderRadius: 14, padding: 14, marginBottom: 8,
+  },
+  checkbox: {
+    width: 22, height: 22, borderRadius: 6, borderWidth: 2,
+    alignItems: "center", justifyContent: "center",
+  },
+  checkText: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 20 },
+  footer: { borderTopWidth: 1, padding: 20, paddingBottom: 36, gap: 10 },
+  doneBtn: { width: "100%" },
+  doneBtnGrad: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 10, paddingVertical: 16, borderRadius: 16,
+  },
+  doneBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  cancelBtn: { alignItems: "center", paddingVertical: 8 },
+  cancelText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+});
 
 type DepositModalProps = {
   visible: boolean;
@@ -789,6 +1053,8 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", marginBottom: 8, marginLeft: 4 },
   settingRow: { flexDirection: "row", alignItems: "center", paddingVertical: 16, borderBottomWidth: 1 },
   settingText: { flex: 1, marginLeft: 12, fontSize: 16, fontFamily: "Inter_500Medium" },
+  backupPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 20, marginRight: 8 },
+  backupPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
   settingValue: { fontSize: 14, fontFamily: "Inter_400Regular", marginRight: 8 },
 
   overlay: { flex: 1, backgroundColor: "#000000cc", justifyContent: "flex-end" },
