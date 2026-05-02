@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond } from "./types";
 import { generateWalletAddress, generateFakeTxHash, simulatePartnerActivity, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter, generateUsername, isCheckedInToday } from "./pactEngine";
+import { generatePhrase, storeAddressForPhrase, lookupAddressByPhrase } from "./mnemonic";
 
 type PactsContextType = {
   wallet: Wallet | null;
@@ -18,6 +19,7 @@ type PactsContextType = {
   deposit: (amount: number) => Promise<void>;
   withdraw: (amount: number) => Promise<boolean>;
   resetAll: () => Promise<void>;
+  restoreWallet: (phrase: string[]) => Promise<"ok" | "not_found">;
   isLoading: boolean;
   pendingWin: PartnerMissEvent | null;
   dismissPendingWin: () => void;
@@ -206,6 +208,9 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       value: Math.floor(Math.random() * 100),
       label: "days"
     }));
+
+    const phrase = generatePhrase(newWallet.address);
+    await storeAddressForPhrase(phrase, newWallet.address);
 
     setWallet(newWallet);
     setPacts(demoPacts);
@@ -469,8 +474,26 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setHasSeenOnboarding(false);
   };
 
+  const restoreWallet = async (phrase: string[]): Promise<"ok" | "not_found"> => {
+    const address = await lookupAddressByPhrase(phrase);
+    if (!address) return "not_found";
+    const restoredWallet: Wallet = {
+      address,
+      username: generateUsername(),
+      balance: 5.0,
+      createdAt: Date.now(),
+    };
+    setWallet(restoredWallet);
+    setPacts([]);
+    setActivity([]);
+    setLeaderboard([]);
+    setHasSeenOnboarding(true);
+    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], hasSeenOnboarding: true });
+    return "ok";
+  };
+
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, resetAll, restoreWallet, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
       {children}
     </PactsContext.Provider>
   );

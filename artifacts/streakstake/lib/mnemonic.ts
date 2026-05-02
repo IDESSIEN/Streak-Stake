@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const BACKUP_KEY_PREFIX = "@ss_phrase_";
+const PHRASE_INDEX_PREFIX = "@ss_pid_";
 
 const WORDS = [
   "able","about","above","absent","absorb","abstract","access","acid","action","actor",
@@ -94,15 +95,38 @@ export function generatePhrase(address: string): string[] {
   return words;
 }
 
+function phraseIndexKey(words: string[]): string {
+  return PHRASE_INDEX_PREFIX + words.join("_");
+}
+
+export async function storeAddressForPhrase(words: string[], address: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(phraseIndexKey(words), address);
+  } catch {}
+}
+
+export async function lookupAddressByPhrase(words: string[]): Promise<string | null> {
+  try {
+    return await AsyncStorage.getItem(phraseIndexKey(words));
+  } catch {
+    return null;
+  }
+}
+
 export async function getOrCreatePhrase(address: string): Promise<string[]> {
   const key = BACKUP_KEY_PREFIX + address;
   try {
     const stored = await AsyncStorage.getItem(key);
-    if (stored) return JSON.parse(stored) as string[];
+    if (stored) {
+      const phrase = JSON.parse(stored) as string[];
+      await storeAddressForPhrase(phrase, address);
+      return phrase;
+    }
   } catch {}
   const phrase = generatePhrase(address);
   try {
     await AsyncStorage.setItem(key, JSON.stringify(phrase));
+    await storeAddressForPhrase(phrase, address);
   } catch {}
   return phrase;
 }
