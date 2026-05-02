@@ -397,29 +397,94 @@ export default function PactDetailScreen() {
             </LinearGradient>
           </TouchableOpacity>
         )}
-        <TouchableOpacity
-          style={[styles.inviteBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
-          activeOpacity={0.8}
-          onPress={async () => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            const inviteUrl = getInviteUrl({
-              habit: pact.habit,
-              stake: pact.stakePerDay,
-              duration: pact.durationDays,
-              from: wallet?.username ?? "streakstake.user",
-              partnerStake: pact.partnerStakePerDay,
-              verificationType: pact.verificationType,
-            });
-            const msg = `Join my StreakStake pact: "${pact.habit}" for ${pact.durationDays} days at ${pact.stakePerDay} MON/day.\n\nAccept: ${inviteUrl}`;
-            try {
-              await Share.share({ message: msg, url: Platform.OS === "ios" ? inviteUrl : undefined });
-            } catch {}
-          }}
-        >
-          <Feather name="share-2" size={16} color={colors.mutedForeground} />
-          <Text style={[styles.inviteBtnText, { color: colors.mutedForeground }]}>Invite Partner</Text>
-        </TouchableOpacity>
+        <View style={styles.bottomBtns}>
+          <TouchableOpacity
+            style={[styles.inviteBtn, { borderColor: colors.border, backgroundColor: colors.card, flex: 1 }]}
+            activeOpacity={0.8}
+            onPress={async () => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              const inviteUrl = getInviteUrl({
+                habit: pact.habit,
+                stake: pact.stakePerDay,
+                duration: pact.durationDays,
+                from: wallet?.username ?? "streakstake.user",
+                partnerStake: pact.partnerStakePerDay,
+                verificationType: pact.verificationType,
+              });
+              const msg = `Join my StreakStake pact: "${pact.habit}" for ${pact.durationDays} days at ${pact.stakePerDay} MON/day.\n\nAccept: ${inviteUrl}`;
+              try {
+                await Share.share({ message: msg, url: Platform.OS === "ios" ? inviteUrl : undefined });
+              } catch {}
+            }}
+          >
+            <Feather name="user-plus" size={16} color={colors.mutedForeground} />
+            <Text style={[styles.inviteBtnText, { color: colors.mutedForeground }]}>Invite</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.inviteBtn, { borderColor: colors.primary + "66", backgroundColor: colors.primary + "18", flex: 1 }]}
+            activeOpacity={0.8}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowShareCard(true);
+            }}
+          >
+            <Feather name="image" size={16} color={colors.primary} />
+            <Text style={[styles.inviteBtnText, { color: colors.primary }]}>Share Stats</Text>
+          </TouchableOpacity>
+        </View>
       </View>
+
+      {/* Share Card Modal */}
+      <Modal visible={showShareCard} transparent animationType="fade" onRequestClose={() => setShowShareCard(false)}>
+        <Pressable style={styles.shareOverlay} onPress={() => setShowShareCard(false)}>
+          <Pressable onPress={() => {}} style={styles.shareSheet}>
+            <View style={styles.shareHandle} />
+            <Text style={[styles.shareTitle, { color: "#fff" }]}>Share Pact Stats</Text>
+            <Text style={[styles.shareSub, { color: "#8888aa" }]}>
+              Save or share your pact progress card
+            </Text>
+
+            {/* The card to capture */}
+            <View ref={cardRef} collapsable={false} style={styles.shareCardWrap}>
+              <ShareCard
+                pact={pact}
+                yourHits={yourHits}
+                partnerHits={partnerHits}
+                settledDays={settledDays}
+                netMON={pnl}
+              />
+            </View>
+
+            <TouchableOpacity
+              onPress={handleShareCard}
+              disabled={sharing}
+              activeOpacity={0.85}
+              style={styles.shareActionBtn}
+            >
+              <LinearGradient
+                colors={[colors.primary, "#6B4FE8"]}
+                style={styles.shareActionGrad}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                {sharing ? (
+                  <ActivityIndicator color="#fff" size="small" />
+                ) : (
+                  <>
+                    <Feather name="share-2" size={18} color="#fff" />
+                    <Text style={styles.shareActionText}>SHARE IMAGE</Text>
+                  </>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => setShowShareCard(false)} style={styles.shareCancelBtn}>
+              <Text style={[styles.shareCancelText, { color: "#8888aa" }]}>Close</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -559,6 +624,32 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   bondPostText: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+
+  bottomBtns: { flexDirection: "row", gap: 10 },
+
+  shareOverlay: { flex: 1, backgroundColor: "#000000cc", justifyContent: "flex-end" },
+  shareSheet: {
+    backgroundColor: "#0c0c12",
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
+    borderWidth: 1,
+    borderColor: "#222230",
+    padding: 24,
+    paddingBottom: 40,
+    alignItems: "center",
+  },
+  shareHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "#333", marginBottom: 20 },
+  shareTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginBottom: 4 },
+  shareSub: { fontSize: 13, fontFamily: "Inter_400Regular", marginBottom: 24, textAlign: "center" },
+  shareCardWrap: { marginBottom: 24, borderRadius: 24, overflow: "hidden" },
+  shareActionBtn: { width: "100%", marginBottom: 8 },
+  shareActionGrad: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 10, paddingVertical: 16, borderRadius: 16,
+  },
+  shareActionText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  shareCancelBtn: { paddingVertical: 12 },
+  shareCancelText: { fontSize: 15, fontFamily: "Inter_500Medium" },
 });
 
 function SuddenDeathBanner({ pact, sd }: { pact: import("@/lib/types").Pact; sd: ReturnType<typeof getSuddenDeath> }) {
