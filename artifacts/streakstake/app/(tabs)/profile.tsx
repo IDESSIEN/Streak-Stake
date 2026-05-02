@@ -1,8 +1,8 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert,
   Share, Platform, TextInput, Image, Modal, KeyboardAvoidingView,
-  Pressable,
+  Pressable, Switch,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
@@ -16,6 +16,8 @@ import * as Haptics from "expo-haptics";
 import * as Clipboard from "expo-clipboard";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
+import { useNotificationSettings, formatReminderTime, ReminderSettings } from "@/hooks/useNotificationSettings";
+import { scheduleReminder, requestReminderPermission } from "@/hooks/useReminderNotification";
 
 const PRESETS = [0.5, 1, 2, 5];
 
@@ -147,6 +149,30 @@ export default function ProfileScreen() {
   const [editingName, setEditingName] = useState(false);
   const [tempName, setTempName] = useState("");
   const [txModal, setTxModal] = useState<"deposit" | "withdraw" | null>(null);
+  const [showTimePicker, setShowTimePicker] = useState(false);
+
+  const { settings: notifSettings, saveSettings: saveNotifSettings, loaded: notifLoaded } = useNotificationSettings();
+  const activePacts = pacts.filter(p => p.status === "active");
+
+  const handleNotifToggle = async (val: boolean) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (val && Platform.OS !== "web") {
+      const granted = await requestReminderPermission();
+      if (!granted) {
+        Alert.alert("Permission denied", "Enable notifications in your device settings to receive daily reminders.");
+        return;
+      }
+    }
+    const next = { ...notifSettings, enabled: val };
+    await saveNotifSettings(next);
+    if (val) await scheduleReminder(next, activePacts);
+  };
+
+  const handleTimeSave = async (next: ReminderSettings) => {
+    await saveNotifSettings(next);
+    if (next.enabled) await scheduleReminder(next, activePacts);
+    setShowTimePicker(false);
+  };
 
   const vaultNet = React.useMemo(() => {
     let n = 0;
@@ -398,23 +424,52 @@ export default function ProfileScreen() {
 
         <View style={styles.settingsSection}>
           <Text style={[styles.sectionTitle, { color: colors.mutedForeground }]}>Settings</Text>
-          <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]}>
-            <Feather name="bell" size={20} color={colors.text} />
-            <Text style={[styles.settingText, { color: colors.text }]}>Notifications</Text>
-            <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
-          </TouchableOpacity>
-          <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]}>
+
+          <View style={[styles.settingRow, { borderBottomColor: colors.border }]}>
+            <Feather name="bell" size={20} color={notifSettings.enabled ? colors.primary : colors.text} />
+            <Text style={[styles.settingText, { color: colors.text }]}>Daily Reminder</Text>
+            {Platform.OS !== "web" && notifLoaded && (
+              <Switch
+                value={notifSettings.enabled}
+                onValueChange={handleNotifToggle}
+                trackColor={{ false: "#333", true: colors.primary + "88" }}
+                thumbColor={notifSettings.enabled ? colors.primary : "#888"}
+              />
+            )}
+            {Platform.OS === "web" && (
+              <Text style={[styles.settingValue, { color: colors.mutedForeground }]}>Native only</Text>
+            )}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.settingRow, { borderBottomColor: colors.border, opacity: notifSettings.enabled ? 1 : 0.45 }]}
+            onPress={() => {
+              if (!notifSettings.enabled) return;
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowTimePicker(true);
+            }}
+          >
             <Feather name="clock" size={20} color={colors.text} />
-            <Text style={[styles.settingText, { color: colors.text }]}>Default Check-in Time</Text>
-            <Text style={[styles.settingValue, { color: colors.mutedForeground }]}>9:00 PM</Text>
+            <Text style={[styles.settingText, { color: colors.text }]}>Reminder Time</Text>
+            <Text style={[styles.settingValue, { color: notifSettings.enabled ? colors.primary : colors.mutedForeground }]}>
+              {formatReminderTime(notifSettings)}
+            </Text>
             <Feather name="chevron-right" size={20} color={colors.mutedForeground} />
           </TouchableOpacity>
+
           <TouchableOpacity style={[styles.settingRow, { borderBottomColor: colors.border }]} onPress={handleReset}>
             <Feather name="trash-2" size={20} color={colors.destructive} />
             <Text style={[styles.settingText, { color: colors.destructive }]}>Reset Wallet</Text>
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <TimePickerModal
+        visible={showTimePicker}
+        initial={notifSettings}
+        onSave={handleTimeSave}
+        onClose={() => setShowTimePicker(false)}
+      />
 
       <TxModal
         visible={txModal === "deposit"}
@@ -433,6 +488,141 @@ export default function ProfileScreen() {
     </>
   );
 }
+
+type TimePickerModalProps = {
+  visible: boolean;
+  initial: ReminderSettings;
+  onSave: (next: ReminderSettings) => void;
+  onClose: () => void;
+};
+
+const MINUTE_OPTS = [0, 15, 30, 45];
+
+function TimePickerModal({ visible, initial, onSave, onClose }: TimePickerModalProps) {
+  const colors = useColors();
+  const rawHour = initial.hour % 12 === 0 ? 12 : initial.hour % 12;
+  const [hour, setHour] = useState(rawHour);
+  const [minute, setMinute] = useState(initial.minute);
+  const [isPM, setIsPM] = useState(initial.hour >= 12);
+
+  useEffect(() => {
+    if (visible) {
+      const h = initial.hour % 12 === 0 ? 12 : initial.hour % 12;
+      setHour(h);
+      setMinute(initial.minute);
+      setIsPM(initial.hour >= 12);
+    }
+  }, [visible]);
+
+  const adjustHour = (delta: number) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setHour(h => {
+      let next = h + delta;
+      if (next > 12) next = 1;
+      if (next < 1) next = 12;
+      return next;
+    });
+  };
+
+  const handleSave = () => {
+    let h24 = hour % 12;
+    if (isPM) h24 += 12;
+    onSave({ ...initial, hour: h24, minute });
+  };
+
+  const preview = `${hour}:${minute.toString().padStart(2, "0")} ${isPM ? "PM" : "AM"}`;
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={tpStyles.overlay} onPress={onClose}>
+        <Pressable onPress={() => {}} style={[tpStyles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[tpStyles.iconRow, { backgroundColor: colors.primary + "22" }]}>
+            <Feather name="bell" size={26} color={colors.primary} />
+          </View>
+          <Text style={[tpStyles.title, { color: colors.text }]}>Reminder Time</Text>
+          <Text style={[tpStyles.sub, { color: colors.mutedForeground }]}>
+            Alert if you haven't checked in by this time.
+          </Text>
+
+          <View style={tpStyles.timeRow}>
+            <View style={tpStyles.hourCol}>
+              <TouchableOpacity onPress={() => adjustHour(1)} style={tpStyles.adjBtn}>
+                <Feather name="chevron-up" size={22} color={colors.primary} />
+              </TouchableOpacity>
+              <Text style={[tpStyles.timeNum, { color: colors.text }]}>{hour}</Text>
+              <TouchableOpacity onPress={() => adjustHour(-1)} style={tpStyles.adjBtn}>
+                <Feather name="chevron-down" size={22} color={colors.primary} />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={[tpStyles.colon, { color: colors.mutedForeground }]}>:</Text>
+
+            <View style={tpStyles.minuteCol}>
+              {MINUTE_OPTS.map((m) => (
+                <TouchableOpacity
+                  key={m}
+                  onPress={() => { setMinute(m); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                  style={[tpStyles.minBtn, minute === m && { backgroundColor: colors.primary + "33", borderColor: colors.primary }]}
+                >
+                  <Text style={[tpStyles.minText, { color: minute === m ? colors.primary : colors.mutedForeground }]}>
+                    :{m.toString().padStart(2, "0")}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <View style={tpStyles.ampmCol}>
+              {(["AM", "PM"] as const).map((p) => (
+                <TouchableOpacity
+                  key={p}
+                  onPress={() => { setIsPM(p === "PM"); Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); }}
+                  style={[tpStyles.ampmBtn, (isPM ? "PM" : "AM") === p && { backgroundColor: colors.primary + "33", borderColor: colors.primary }]}
+                >
+                  <Text style={[tpStyles.ampmText, { color: (isPM ? "PM" : "AM") === p ? colors.primary : colors.mutedForeground }]}>{p}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <Text style={[tpStyles.preview, { color: colors.primary }]}>{preview}</Text>
+
+          <TouchableOpacity onPress={handleSave} activeOpacity={0.85}>
+            <LinearGradient colors={[colors.primary, "#6B4FE8"]} style={tpStyles.saveBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
+              <Text style={tpStyles.saveBtnText}>SET REMINDER</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onClose} style={tpStyles.cancelTap}>
+            <Text style={[tpStyles.cancelTapText, { color: colors.mutedForeground }]}>Cancel</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const tpStyles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "#000000cc", justifyContent: "flex-end" },
+  sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1, padding: 28, paddingBottom: 44, alignItems: "center" },
+  iconRow: { width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 6 },
+  sub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, marginBottom: 28 },
+  timeRow: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 24, width: "100%" },
+  hourCol: { alignItems: "center", gap: 6 },
+  adjBtn: { padding: 6 },
+  timeNum: { fontSize: 48, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"], minWidth: 64, textAlign: "center" },
+  colon: { fontSize: 40, fontFamily: "Inter_700Bold", marginTop: -8 },
+  minuteCol: { flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  minBtn: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: "#2a2a2f" },
+  minText: { fontSize: 15, fontFamily: "Inter_600SemiBold", fontVariant: ["tabular-nums"] },
+  ampmCol: { gap: 10 },
+  ampmBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10, borderWidth: 1, borderColor: "#2a2a2f" },
+  ampmText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  preview: { fontSize: 28, fontFamily: "Inter_700Bold", fontVariant: ["tabular-nums"], marginBottom: 24 },
+  saveBtn: { width: "100%", borderRadius: 16, paddingVertical: 16, alignItems: "center", marginBottom: 6 } as any,
+  saveBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  cancelTap: { paddingVertical: 12 },
+  cancelTapText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1 },

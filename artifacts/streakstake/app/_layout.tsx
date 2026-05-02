@@ -17,8 +17,16 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MilestoneModal } from "@/components/MilestoneModal";
 import { PactsProvider, usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
+import { initNotificationHandler, useAutoReminderCancel } from "@/hooks/useReminderNotification";
 
 SplashScreen.preventAutoHideAsync();
+
+function ReminderManager() {
+  const { pacts } = usePacts();
+  useAutoReminderCancel(pacts);
+  useEffect(() => { initNotificationHandler(); }, []);
+  return null;
+}
 
 const queryClient = new QueryClient();
 
@@ -57,11 +65,13 @@ function RootLayoutNav() {
         <Stack.Screen name="create" options={{ presentation: "modal", headerShown: false }} />
         <Stack.Screen name="check-in/[id]" options={{ presentation: "fullScreenModal", headerShown: false }} />
         <Stack.Screen name="vault" options={{ title: "Forfeit Vault", headerBackTitle: "Back" }} />
+        <Stack.Screen name="invite" options={{ headerShown: false }} />
         <Stack.Screen name="tools/meditation" options={{ headerShown: false }} />
         <Stack.Screen name="tools/journal" options={{ headerShown: false }} />
         <Stack.Screen name="tools/hydration" options={{ headerShown: false }} />
       </Stack>
       <MilestoneModal />
+      <ReminderManager />
     </>
   );
 }
