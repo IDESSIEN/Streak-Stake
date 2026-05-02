@@ -2,8 +2,9 @@ import React, { useState, useRef, useEffect } from "react";
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert,
   Share, Platform, TextInput, Image, Modal, KeyboardAvoidingView,
-  Pressable, Switch,
+  Pressable, Switch, Animated,
 } from "react-native";
+import QRCode from "react-native-qrcode-svg";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
@@ -148,7 +149,8 @@ export default function ProfileScreen() {
 
   const [editingName, setEditingName] = useState(false);
   const [tempName, setTempName] = useState("");
-  const [txModal, setTxModal] = useState<"deposit" | "withdraw" | null>(null);
+  const [txModal, setTxModal] = useState<"withdraw" | null>(null);
+  const [showDepositQR, setShowDepositQR] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
 
   const { settings: notifSettings, saveSettings: saveNotifSettings, loaded: notifLoaded } = useNotificationSettings();
@@ -281,7 +283,7 @@ export default function ProfileScreen() {
 
   const openDeposit = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setTxModal("deposit");
+    setShowDepositQR(true);
   };
   const openWithdraw = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -471,12 +473,10 @@ export default function ProfileScreen() {
         onClose={() => setShowTimePicker(false)}
       />
 
-      <TxModal
-        visible={txModal === "deposit"}
-        mode="deposit"
-        balance={wallet.balance}
-        onClose={() => setTxModal(null)}
-        onConfirm={deposit}
+      <DepositModal
+        visible={showDepositQR}
+        address={wallet.address}
+        onClose={() => setShowDepositQR(false)}
       />
       <TxModal
         visible={txModal === "withdraw"}
@@ -488,6 +488,120 @@ export default function ProfileScreen() {
     </>
   );
 }
+
+type DepositModalProps = {
+  visible: boolean;
+  address: string;
+  onClose: () => void;
+};
+
+function DepositModal({ visible, address, onClose }: DepositModalProps) {
+  const colors = useColors();
+  const [copied, setCopied] = useState(false);
+  const checkScale = useRef(new Animated.Value(0)).current;
+
+  const handleCopy = async () => {
+    await Clipboard.setStringAsync(address);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setCopied(true);
+    Animated.spring(checkScale, { toValue: 1, useNativeDriver: true, tension: 200, friction: 8 }).start();
+    setTimeout(() => {
+      setCopied(false);
+      Animated.spring(checkScale, { toValue: 0, useNativeDriver: true, tension: 200, friction: 8 }).start();
+    }, 2000);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={dmStyles.overlay} onPress={onClose}>
+        <Pressable onPress={() => {}} style={[dmStyles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={dmStyles.handle} />
+
+          <View style={[dmStyles.iconRow, { backgroundColor: colors.primary + "22" }]}>
+            <Feather name="arrow-down-circle" size={26} color={colors.primary} />
+          </View>
+          <Text style={[dmStyles.title, { color: colors.text }]}>Deposit MON</Text>
+          <Text style={[dmStyles.sub, { color: colors.mutedForeground }]}>
+            Send MON to this address on Monad Testnet
+          </Text>
+
+          <View style={[dmStyles.qrWrap, { backgroundColor: "#fff", borderColor: colors.border }]}>
+            <QRCode
+              value={address}
+              size={200}
+              color="#000"
+              backgroundColor="#fff"
+              quietZone={12}
+            />
+          </View>
+
+          <TouchableOpacity
+            onPress={handleCopy}
+            activeOpacity={0.75}
+            style={[dmStyles.addrRow, { backgroundColor: colors.background, borderColor: copied ? colors.primary : colors.border }]}
+          >
+            <Text style={[dmStyles.addrText, { color: colors.text }]} numberOfLines={1} ellipsizeMode="middle">
+              {address}
+            </Text>
+            <View style={dmStyles.copyBtn}>
+              {copied ? (
+                <Animated.View style={{ transform: [{ scale: checkScale }] }}>
+                  <Feather name="check" size={16} color={colors.primary} />
+                </Animated.View>
+              ) : (
+                <Feather name="copy" size={16} color={colors.mutedForeground} />
+              )}
+            </View>
+          </TouchableOpacity>
+
+          {copied && (
+            <Text style={[dmStyles.copiedHint, { color: colors.primary }]}>Address copied</Text>
+          )}
+
+          <View style={[dmStyles.networkRow, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={dmStyles.networkDot} />
+            <Text style={[dmStyles.networkText, { color: colors.mutedForeground }]}>Monad Testnet only</Text>
+          </View>
+
+          <TouchableOpacity onPress={onClose} style={dmStyles.closeBtn}>
+            <Text style={[dmStyles.closeBtnText, { color: colors.mutedForeground }]}>Close</Text>
+          </TouchableOpacity>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const dmStyles = StyleSheet.create({
+  overlay: { flex: 1, backgroundColor: "#000000cc", justifyContent: "flex-end" },
+  sheet: {
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, borderWidth: 1,
+    padding: 28, paddingBottom: 44, alignItems: "center",
+  },
+  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: "#333", marginBottom: 20 },
+  iconRow: { width: 56, height: 56, borderRadius: 16, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  title: { fontSize: 22, fontFamily: "Inter_700Bold", marginBottom: 6 },
+  sub: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20, marginBottom: 24 },
+  qrWrap: {
+    borderRadius: 20, padding: 4, borderWidth: 1, marginBottom: 20,
+    shadowColor: "#836EF9", shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.18, shadowRadius: 16, elevation: 8,
+  },
+  addrRow: {
+    flexDirection: "row", alignItems: "center", width: "100%",
+    borderWidth: 1.5, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 14, marginBottom: 8,
+  },
+  addrText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", fontVariant: ["tabular-nums"], marginRight: 10 },
+  copyBtn: { padding: 2 },
+  copiedHint: { fontSize: 13, fontFamily: "Inter_500Medium", marginBottom: 8 },
+  networkRow: {
+    flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1,
+    borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, marginTop: 4, marginBottom: 20,
+  },
+  networkDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#22c55e" },
+  networkText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  closeBtn: { paddingVertical: 10 },
+  closeBtnText: { fontSize: 15, fontFamily: "Inter_500Medium" },
+});
 
 type TimePickerModalProps = {
   visible: boolean;
