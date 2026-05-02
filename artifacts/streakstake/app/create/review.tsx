@@ -33,7 +33,7 @@ export default function CreateStep4() {
     setDeploying(true);
 
     setTimeout(async () => {
-      await createPact({
+      const pactId = await createPact({
         habit,
         partnerName,
         partnerAddress,
@@ -43,7 +43,7 @@ export default function CreateStep4() {
         startDate: Date.now(),
         verificationType: verificationType === "github" ? "github" : undefined,
       });
-      router.replace("/create/success");
+      router.replace(`/create/success?pactId=${pactId}`);
     }, 1500);
   };
 

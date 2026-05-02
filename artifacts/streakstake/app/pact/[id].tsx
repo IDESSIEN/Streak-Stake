@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
@@ -8,6 +8,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import { generateAvatarGradient, computePactPnL, getPartnerStake, getSuddenDeath, getBondHealth } from "@/lib/pactEngine";
 import { StreakHeatmap } from "@/components/StreakHeatmap";
 import { TxHashLink } from "@/components/TxHashLink";
+import { getInviteUrl } from "@/lib/invite";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
@@ -22,7 +23,7 @@ function dayLabel(startDate: number, day: number): string {
 
 export default function PactDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { pacts, activity, placeBond } = usePacts();
+  const { pacts, activity, placeBond, wallet } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -347,8 +348,8 @@ export default function PactDetailScreen() {
         </View>
       </ScrollView>
 
-      {!todayCheckedIn && (
-        <View style={[styles.ctaContainer, { paddingBottom: insets.bottom || 20 }]}>
+      <View style={[styles.ctaContainer, { paddingBottom: insets.bottom || 20 }]}>
+        {!todayCheckedIn && (
           <TouchableOpacity
             style={styles.ctaBtnWrapper}
             onPress={() => {
@@ -365,8 +366,30 @@ export default function PactDetailScreen() {
               <Text style={styles.ctaBtnText}>CHECK IN NOW</Text>
             </LinearGradient>
           </TouchableOpacity>
-        </View>
-      )}
+        )}
+        <TouchableOpacity
+          style={[styles.inviteBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
+          activeOpacity={0.8}
+          onPress={async () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            const inviteUrl = getInviteUrl({
+              habit: pact.habit,
+              stake: pact.stakePerDay,
+              duration: pact.durationDays,
+              from: wallet?.username ?? "streakstake.user",
+              partnerStake: pact.partnerStakePerDay,
+              verificationType: pact.verificationType,
+            });
+            const msg = `Join my StreakStake pact: "${pact.habit}" for ${pact.durationDays} days at ${pact.stakePerDay} MON/day.\n\nAccept: ${inviteUrl}`;
+            try {
+              await Share.share({ message: msg, url: Platform.OS === "ios" ? inviteUrl : undefined });
+            } catch {}
+          }}
+        >
+          <Feather name="share-2" size={16} color={colors.mutedForeground} />
+          <Text style={[styles.inviteBtnText, { color: colors.mutedForeground }]}>Invite Partner</Text>
+        </TouchableOpacity>
+      </View>
     </View>
   );
 }
@@ -422,10 +445,12 @@ const styles = StyleSheet.create({
   tlPills: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
   tlPill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 100 },
   tlPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold" },
-  ctaContainer: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingTop: 20, backgroundColor: "#080808" },
+  ctaContainer: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, backgroundColor: "#080808", gap: 10 },
   ctaBtnWrapper: { width: "100%" },
   ctaBtn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },
   ctaBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
+  inviteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 12, borderRadius: 12, borderWidth: 1 },
+  inviteBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
   rivalryHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
   statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 8 },
   statusPillText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1 },

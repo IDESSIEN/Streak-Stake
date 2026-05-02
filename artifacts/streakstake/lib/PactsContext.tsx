@@ -10,7 +10,7 @@ type PactsContextType = {
   leaderboard: LeaderboardEntry[];
   hasSeenOnboarding: boolean;
   completeOnboarding: () => Promise<void>;
-  createPact: (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => Promise<void>;
+  createPact: (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => Promise<string>;
   checkIn: (pactId: string) => Promise<void>;
   simulateTick: () => Promise<PartnerMissEvent[]>;
   placeBond: (pactId: string, amount: number) => Promise<Bond | null>;
@@ -216,7 +216,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, hasSeenOnboarding: true });
   };
 
-  const createPact = async (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => {
+  const createPact = async (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">): Promise<string> => {
     const newPact: Pact = {
       ...pact,
       id: Math.random().toString(36).substr(2, 9),
@@ -241,6 +241,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setActivity(newActivities);
     
     await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
+    return newPact.id;
   };
 
   const checkIn = async (pactId: string) => {
