@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
   Text,
@@ -8,6 +8,8 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  LayoutAnimation,
+  UIManager,
 } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,14 +18,82 @@ import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import * as Haptics from "expo-haptics";
 
+if (Platform.OS === "android") {
+  UIManager.setLayoutAnimationEnabledExperimental?.(true);
+}
+
 const MIN_WORDS = 100;
+const HISTORY_COUNT = 5;
+const KEY_PREFIX = "@ss_journal_";
 
 function getTodayKey() {
-  return `@ss_journal_${new Date().toISOString().slice(0, 10)}`;
+  return `${KEY_PREFIX}${new Date().toISOString().slice(0, 10)}`;
 }
 
 function countWords(text: string): number {
   return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+function formatDate(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  const d = new Date(year, month - 1, day);
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+}
+
+type HistoryEntry = {
+  date: string;
+  text: string;
+  wordCount: number;
+  savedAt: number;
+};
+
+type HistoryCardProps = {
+  entry: HistoryEntry;
+  colors: any;
+};
+
+function HistoryCard({ entry, colors }: HistoryCardProps) {
+  const [expanded, setExpanded] = useState(false);
+
+  const toggle = () => {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setExpanded((v) => !v);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const preview = entry.text.trim().slice(0, 120) + (entry.text.length > 120 ? "…" : "");
+
+  return (
+    <TouchableOpacity
+      onPress={toggle}
+      activeOpacity={0.8}
+      style={[styles.histCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+    >
+      <View style={styles.histHeader}>
+        <View>
+          <Text style={[styles.histDate, { color: colors.text }]}>{formatDate(entry.date)}</Text>
+          <Text style={[styles.histMeta, { color: colors.mutedForeground }]}>
+            {entry.wordCount} words
+          </Text>
+        </View>
+        <Feather
+          name={expanded ? "chevron-up" : "chevron-down"}
+          size={16}
+          color={colors.mutedForeground}
+        />
+      </View>
+
+      {!expanded && (
+        <Text style={[styles.histPreview, { color: colors.mutedForeground }]} numberOfLines={2}>
+          {preview}
+        </Text>
+      )}
+
+      {expanded && (
+        <Text style={[styles.histFull, { color: colors.text }]}>{entry.text.trim()}</Text>
+      )}
+    </TouchableOpacity>
+  );
 }
 
 export default function JournalScreen() {
@@ -34,19 +104,57 @@ export default function JournalScreen() {
   const [text, setText] = useState("");
   const [savedToday, setSavedToday] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
+
+  const loadHistory = useCallback(async () => {
+    try {
+      const allKeys = await AsyncStorage.getAllKeys();
+      const journalKeys = allKeys
+        .filter((k) => k.startsWith(KEY_PREFIX))
+        .sort()
+        .reverse();
+
+      const todayKey = getTodayKey();
+      const historyKeys = journalKeys.filter((k) => k !== todayKey).slice(0, HISTORY_COUNT);
+
+      if (historyKeys.length === 0) return;
+
+      const pairs = await AsyncStorage.multiGet(historyKeys);
+      const entries: HistoryEntry[] = pairs
+        .filter(([, v]) => v !== null)
+        .map(([key, val]) => {
+          const date = key.replace(KEY_PREFIX, "");
+          const parsed = JSON.parse(val!);
+          return {
+            date,
+            text: parsed.text ?? "",
+            wordCount: parsed.wordCount ?? countWords(parsed.text ?? ""),
+            savedAt: parsed.savedAt ?? 0,
+          };
+        });
+
+      setHistory(entries);
+    } catch {
+      // silently ignore
+    }
+  }, []);
 
   useEffect(() => {
-    AsyncStorage.getItem(getTodayKey())
-      .then((val) => {
-        if (val) {
-          const parsed = JSON.parse(val);
+    const todayKey = getTodayKey();
+    Promise.all([
+      AsyncStorage.getItem(todayKey),
+      loadHistory(),
+    ])
+      .then(([todayVal]) => {
+        if (todayVal) {
+          const parsed = JSON.parse(todayVal);
           setText(parsed.text ?? "");
           setSavedToday(true);
         }
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, []);
+  }, [loadHistory]);
 
   const wordCount = countWords(text);
   const canSave = wordCount >= MIN_WORDS;
@@ -56,11 +164,13 @@ export default function JournalScreen() {
     if (Platform.OS !== "web") {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     }
+    const todayKey = getTodayKey();
     await AsyncStorage.setItem(
-      getTodayKey(),
+      todayKey,
       JSON.stringify({ text, wordCount, savedAt: Date.now() })
     );
     setSavedToday(true);
+    await loadHistory();
   }
 
   const today = new Date().toLocaleDateString("en-US", {
@@ -151,9 +261,10 @@ export default function JournalScreen() {
       )}
 
       <ScrollView
-        style={styles.editorWrap}
+        style={styles.scrollWrap}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
       >
         <TextInput
           style={[styles.editor, { color: colors.text }]}
@@ -169,6 +280,18 @@ export default function JournalScreen() {
           autoFocus={!loading && !savedToday}
           textAlignVertical="top"
         />
+
+        {history.length > 0 && (
+          <View style={styles.histSection}>
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <Text style={[styles.histTitle, { color: colors.mutedForeground }]}>
+              Past Entries
+            </Text>
+            {history.map((entry) => (
+              <HistoryCard key={entry.date} entry={entry} colors={colors} />
+            ))}
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -233,13 +356,48 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     marginBottom: 8,
   },
-  editorWrap: { flex: 1, paddingHorizontal: 20 },
+  scrollWrap: { flex: 1, paddingHorizontal: 20 },
   editor: {
     fontSize: 16,
     fontFamily: "Inter_400Regular",
     lineHeight: 28,
-    minHeight: 400,
+    minHeight: 300,
     paddingTop: 8,
-    paddingBottom: 40,
+    paddingBottom: 24,
+  },
+
+  histSection: { marginTop: 8 },
+  divider: { height: 1, marginBottom: 20 },
+  histTitle: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    textTransform: "uppercase",
+    letterSpacing: 0.8,
+    marginBottom: 12,
+  },
+  histCard: {
+    borderRadius: 14,
+    borderWidth: 1,
+    padding: 16,
+    marginBottom: 10,
+  },
+  histHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 8,
+  },
+  histDate: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
+  histMeta: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  histPreview: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 20,
+  },
+  histFull: {
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 26,
+    marginTop: 4,
   },
 });
