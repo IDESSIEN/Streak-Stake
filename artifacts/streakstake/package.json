@@ -59,6 +59,7 @@
     "expo-clipboard": "^8.0.8",
     "expo-notifications": "^0.32.17",
     "expo-sharing": "^55.0.18",
-    "react-native-qrcode-svg": "^6.3.21"
+    "react-native-qrcode-svg": "^6.3.21",
+    "react-native-view-shot": "^4.0.3"
   }
 }

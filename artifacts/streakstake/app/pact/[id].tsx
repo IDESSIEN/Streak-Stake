@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Platform } from "react-native";
+import React, { useRef, useState } from "react";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Share, Platform, Modal, Pressable, ActivityIndicator } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
@@ -12,6 +12,9 @@ import { getInviteUrl } from "@/lib/invite";
 import Animated, { useSharedValue, useAnimatedStyle, withRepeat, withSequence, withTiming, Easing } from "react-native-reanimated";
 import { LinearGradient } from "expo-linear-gradient";
 import * as Haptics from "expo-haptics";
+import { captureRef } from "react-native-view-shot";
+import * as Sharing from "expo-sharing";
+import { ShareCard } from "@/components/ShareCard";
 
 const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const DAY_SHORT   = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -27,9 +30,36 @@ export default function PactDetailScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const [showShareCard, setShowShareCard] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const cardRef = useRef<View>(null);
 
   const pact = pacts.find((p) => p.id === id);
-  
+
+  const handleShareCard = async () => {
+    if (!pact) return;
+    setSharing(true);
+    try {
+      if (Platform.OS === "web") {
+        const msg = `StreakStake Pact: "${pact.habit}" — Day ${pact.currentDay}/${pact.durationDays} vs ${pact.partnerName}. ${pact.stakePerDay} MON/day on Monad Testnet.`;
+        await Share.share({ message: msg });
+      } else {
+        const uri = await captureRef(cardRef, { format: "png", quality: 1, result: "tmpfile" });
+        const canShare = await Sharing.isAvailableAsync();
+        if (canShare) {
+          await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share your pact stats" });
+        } else {
+          const msg = `StreakStake Pact: "${pact.habit}" — Day ${pact.currentDay}/${pact.durationDays} vs ${pact.partnerName}. ${pact.stakePerDay} MON/day on Monad Testnet.`;
+          await Share.share({ message: msg });
+        }
+      }
+    } catch {
+      // user dismissed
+    } finally {
+      setSharing(false);
+    }
+  };
+
   if (!pact) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background, justifyContent: "center", alignItems: "center" }]}>
