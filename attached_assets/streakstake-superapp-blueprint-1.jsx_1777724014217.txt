@@ -1,0 +1,1124 @@
+import { useState, useEffect } from "react";
+
+const FONTS = `@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap');`;
+
+const C = {
+  ink: "#080C0A",
+  deep: "#0E1410",
+  panel: "#141A16",
+  surface: "#1C251E",
+  lift: "#243028",
+  border: "#2C3A2E",
+  dim: "#3A4E3C",
+  lime: "#A8E063",
+  limeGlow: "#C5F07A",
+  limeDim: "#6AAF2A",
+  cyan: "#5CE0C8",
+  amber: "#F0B429",
+  coral: "#F06B5C",
+  violet: "#9B7FE8",
+  sky: "#5BBFEA",
+  rose: "#F07CAA",
+  text: "#EBF0EC",
+  textSec: "#8FA890",
+  textMut: "#4A5E4C",
+  verified: "#3DCC8E",
+};
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const MISSING_FEATURES = {
+  "Onboarding & Auth": {
+    icon: "🚪",
+    color: C.sky,
+    items: [
+      { label: "Animated splash / lottie intro screen", severity: "P0", type: "UX" },
+      { label: "Multi-step onboarding with progress dots", severity: "P0", type: "UX" },
+      { label: "Biometric setup wizard (Face ID / Fingerprint)", severity: "P0", type: "Security" },
+      { label: "Wallet connect flow (WalletConnect v2, MetaMask, Coinbase Wallet)", severity: "P0", type: "Feature" },
+      { label: "Social sign-in (Apple ID, Google) for soft onboarding", severity: "P1", type: "Feature" },
+      { label: "Passcode / PIN fallback screen", severity: "P1", type: "Security" },
+      { label: "'What is a streak?' tooltip explainer", severity: "P1", type: "UX" },
+      { label: "Skip-for-now with reminder nudge", severity: "P2", type: "UX" },
+      { label: "Dark/light mode toggle persisted to profile", severity: "P2", type: "UX" },
+    ]
+  },
+  "Home Dashboard": {
+    icon: "🏠",
+    color: C.lime,
+    items: [
+      { label: "Hero streak flame counter with days/weeks label", severity: "P0", type: "UI" },
+      { label: "Real-time countdown ring to weekly cutoff (Sunday 23:59 UTC)", severity: "P0", type: "UI" },
+      { label: "'At Risk' pulsing banner with one-tap quick-stake CTA", severity: "P0", type: "UI" },
+      { label: "Today's total portfolio value with 24h delta chip", severity: "P0", type: "UI" },
+      { label: "Weekly earnings card (pending vs. credited)", severity: "P0", type: "UI" },
+      { label: "Quick-action floating button (Stake / Withdraw / Share)", severity: "P0", type: "UI" },
+      { label: "Streak calendar heatmap (GitHub-style, last 12 weeks)", severity: "P1", type: "UI" },
+      { label: "Friend activity feed (anonymous streak milestones)", severity: "P1", type: "Social" },
+      { label: "Market mood widget (Fear & Greed Index)", severity: "P1", type: "Feature" },
+      { label: "Pull-to-refresh with haptic + animated confirmation", severity: "P1", type: "UX" },
+      { label: "Empty state illustration for new users (zero positions)", severity: "P1", type: "UX" },
+      { label: "Confetti burst on streak milestone completion", severity: "P1", type: "Delight" },
+      { label: "Personalized greeting with first name + streak status", severity: "P2", type: "UX" },
+      { label: "News ticker for relevant asset announcements", severity: "P2", type: "Feature" },
+    ]
+  },
+  "Staking Flow": {
+    icon: "⚡",
+    color: C.amber,
+    items: [
+      { label: "Asset picker with live APY + streak multiplier preview", severity: "P0", type: "UI" },
+      { label: "Amount input with USD ↔ token toggle", severity: "P0", type: "UI" },
+      { label: "Gas fee estimator before confirmation", severity: "P0", type: "Feature" },
+      { label: "Biometric confirmation screen for every stake", severity: "P0", type: "Security" },
+      { label: "Transaction pending state with blockchain explorer link", severity: "P0", type: "UX" },
+      { label: "Success screen with updated streak + earnings projection", severity: "P0", type: "Delight" },
+      { label: "Slippage tolerance slider (for DeFi-native users)", severity: "P1", type: "Feature" },
+      { label: "Max stake button (uses available balance)", severity: "P1", type: "UI" },
+      { label: "'Protect my streak' micro-stake shortcut", severity: "P1", type: "Feature" },
+      { label: "Stake history log with filters (asset, date, amount)", severity: "P1", type: "Feature" },
+      { label: "Estimated earnings preview before confirming", severity: "P1", type: "UX" },
+      { label: "Withdrawal cooldown warning with exact unlock time", severity: "P1", type: "UX" },
+      { label: "QR code scan for external wallet transfer", severity: "P2", type: "Feature" },
+      { label: "Recurring stake schedule setup from confirmation screen", severity: "P2", type: "Feature" },
+    ]
+  },
+  "Navigation & IA": {
+    icon: "🧭",
+    color: C.cyan,
+    items: [
+      { label: "Bottom tab bar: Home / Streaks / Stake / Earn / Profile", severity: "P0", type: "UI" },
+      { label: "Haptic feedback on all tab switches", severity: "P0", type: "UX" },
+      { label: "Swipe gestures between primary screens", severity: "P1", type: "UX" },
+      { label: "Search bar for assets and transactions", severity: "P1", type: "UI" },
+      { label: "Notification bell with unread badge count", severity: "P1", type: "UI" },
+      { label: "Deep link support (share streak → opens app at streak screen)", severity: "P1", type: "Feature" },
+      { label: "Back gesture support (iOS swipe-back)", severity: "P1", type: "UX" },
+      { label: "Skeleton loaders for every async screen", severity: "P1", type: "UX" },
+      { label: "Error boundary screens with retry CTA", severity: "P1", type: "UX" },
+      { label: "Offline mode banner with cached data fallback", severity: "P2", type: "UX" },
+    ]
+  },
+  "Notifications & Alerts": {
+    icon: "🔔",
+    color: C.rose,
+    items: [
+      { label: "Push: Streak at-risk (24h, 6h, 1h warnings)", severity: "P0", type: "Feature" },
+      { label: "Push: Weekly reward credited with exact amount", severity: "P0", type: "Feature" },
+      { label: "Push: Transaction confirmed / failed", severity: "P0", type: "Feature" },
+      { label: "Push: Milestone achieved (e.g. 10-week streak)", severity: "P1", type: "Delight" },
+      { label: "Push: Friend broke their streak (social nudge)", severity: "P1", type: "Social" },
+      { label: "Push: Asset price surge — optimal stake window", severity: "P1", type: "Feature" },
+      { label: "In-app notification center with history", severity: "P1", type: "UI" },
+      { label: "Quiet hours config (don't disturb 10pm–7am)", severity: "P1", type: "UX" },
+      { label: "Granular notification preferences per category", severity: "P1", type: "Feature" },
+      { label: "SMS fallback for critical streak alerts", severity: "P2", type: "Feature" },
+      { label: "Email weekly digest summary", severity: "P2", type: "Feature" },
+    ]
+  },
+  "Profile & Settings": {
+    icon: "👤",
+    color: C.violet,
+    items: [
+      { label: "Editable display name + avatar (camera / gallery upload)", severity: "P1", type: "UI" },
+      { label: "Connected wallets list with add/remove", severity: "P0", type: "Feature" },
+      { label: "Security center: biometric, passcode, session history", severity: "P0", type: "Security" },
+      { label: "Total earnings lifetime stat card", severity: "P1", type: "UI" },
+      { label: "Badge shelf showing earned streak milestones", severity: "P1", type: "Gamification" },
+      { label: "Referral code + share card generator", severity: "P1", type: "Growth" },
+      { label: "KYC / identity verification flow (for fiat on-ramp)", severity: "P1", type: "Feature" },
+      { label: "Tax report export (CSV / PDF) per fiscal year", severity: "P1", type: "Feature" },
+      { label: "App language selector (i18n)", severity: "P2", type: "Feature" },
+      { label: "Currency display toggle (USD, EUR, GBP, local)", severity: "P2", type: "Feature" },
+      { label: "Delete account with data export (GDPR)", severity: "P2", type: "Legal" },
+    ]
+  },
+  "Accessibility & Polish": {
+    icon: "✨",
+    color: C.limeGlow,
+    items: [
+      { label: "VoiceOver / TalkBack full screen reader support", severity: "P0", type: "A11y" },
+      { label: "Dynamic font size scaling (system font size respected)", severity: "P0", type: "A11y" },
+      { label: "Reduced motion mode (no animations)", severity: "P1", type: "A11y" },
+      { label: "High contrast mode support", severity: "P1", type: "A11y" },
+      { label: "Minimum 44×44pt touch targets on all interactive elements", severity: "P0", type: "A11y" },
+      { label: "Color-blind safe palette (no red/green only distinctions)", severity: "P1", type: "A11y" },
+      { label: "Loading state on every async button (prevents double-tap)", severity: "P0", type: "UX" },
+      { label: "Input validation inline (not only on submit)", severity: "P0", type: "UX" },
+      { label: "Shake device to report a bug (screenshot capture)", severity: "P2", type: "DevEx" },
+      { label: "App Store ratings prompt at right moment (after milestone)", severity: "P2", type: "Growth" },
+    ]
+  },
+};
+
+const STREAK_TEMPLATES = [
+  {
+    id: "gym",
+    emoji: "🏋️",
+    name: "Gym Workout",
+    category: "Fitness",
+    color: C.coral,
+    description: "Daily strength or cardio session at a gym or home",
+    stakeBonus: "+2.5% APY",
+    verificationMethods: [
+      {
+        name: "GPS Gym Check-In",
+        reliability: 95,
+        how: "User taps 'Check In' — app reads GPS coordinates and matches against a database of registered gym locations (Google Places API). Must be within 50m radius for 15+ minutes.",
+        integration: "Google Maps Platform + Places API",
+        canFake: "Very hard — requires physical presence",
+        icon: "📍",
+      },
+      {
+        name: "Apple Health / Google Fit Workout",
+        reliability: 90,
+        how: "App reads HealthKit/Google Fit workout events. Minimum 20-minute active workout with elevated heart rate (>100bpm) or steps >2,000 in session. Cross-referenced with time window.",
+        integration: "Apple HealthKit + Google Fit API",
+        canFake: "Hard — requires wearable or phone movement",
+        icon: "❤️",
+      },
+      {
+        name: "Strava Activity Sync",
+        reliability: 92,
+        how: "OAuth connect to Strava. Webhook listens for new activity of type Workout, WeightTraining, or Crossfit. Validates date matches check-in day.",
+        integration: "Strava Webhooks API",
+        canFake: "Hard — manual Strava entries are flagged",
+        icon: "⚡",
+      },
+      {
+        name: "Photo Proof (AI-Verified)",
+        reliability: 78,
+        how: "User snaps a photo at the gym. Google Vision API / OpenAI Vision detects gym equipment (dumbbells, racks, machines, mirrors) and labels the scene as a fitness facility.",
+        integration: "OpenAI GPT-4o Vision or Google Vision API",
+        canFake: "Medium — stock photos are detectable via metadata",
+        icon: "📸",
+      },
+    ],
+    checkInFlow: ["Open app → Tap streak → 'Check In Today'", "Choose verification method", "GPS auto-detects gym OR upload photo OR sync Strava", "AI validates → Confirmation animation → Streak +1"],
+    antiCheatNotes: "GPS + Health data combination makes spoofing require physical effort. Photo metadata (EXIF, timestamp) checked. Strava manual entries flagged with lower trust score. Users on 'honor system' lose bonus APY tier.",
+    frequency: "Daily",
+    minimumDuration: "20 min",
+    gracePeriod: "2 hours past midnight",
+  },
+  {
+    id: "running",
+    emoji: "🏃",
+    name: "Running / Jogging",
+    category: "Fitness",
+    color: C.amber,
+    description: "Outdoor or treadmill run with minimum distance",
+    stakeBonus: "+2.0% APY",
+    verificationMethods: [
+      {
+        name: "GPS Route Tracking",
+        reliability: 97,
+        how: "In-app GPS tracking records live route. Minimum 1km at >5km/h average pace. Route polyline stored and visualized. Treadmill mode uses accelerometer for step count.",
+        integration: "Expo Location API + MapBox",
+        canFake: "Extremely hard — GPS spoofing detectable via acceleration patterns",
+        icon: "🗺️",
+      },
+      {
+        name: "Strava Run Import",
+        reliability: 94,
+        how: "Strava webhook triggers on activity type Run or VirtualRun. Validates distance ≥1km, elapsed time >8 minutes, and date matches today.",
+        integration: "Strava API v3",
+        canFake: "Hard",
+        icon: "⚡",
+      },
+      {
+        name: "Garmin / Apple Watch",
+        reliability: 96,
+        how: "HealthKit exercise records type Running. Pulls distance, pace, heart rate. Validates HR was in cardio zone (>60% max HR) for majority of session.",
+        integration: "Apple HealthKit",
+        canFake: "Very hard",
+        icon: "⌚",
+      },
+    ],
+    checkInFlow: ["Tap 'Start Run' in-app", "GPS recording begins with live map + pace", "Run complete → Auto-detected OR manual stop", "Validated → Badge + streak confirmed"],
+    antiCheatNotes: "GPS trace analyzed for realistic human movement (can't be a car). Pace outliers (>25km/h average) flagged for review. Step cadence from accelerometer cross-checked with GPS distance.",
+    frequency: "Daily",
+    minimumDuration: "8 min",
+    gracePeriod: "11:59 PM local time",
+  },
+  {
+    id: "reading",
+    emoji: "📚",
+    name: "Daily Reading",
+    category: "Mind",
+    color: C.sky,
+    description: "Read a book, article, or educational content for 20+ minutes",
+    stakeBonus: "+1.5% APY",
+    verificationMethods: [
+      {
+        name: "Kindle / eReader Sync",
+        reliability: 85,
+        how: "Connect Amazon Kindle account. Reads 'last_read' timestamp and pages_read delta via Kindle API (or Goodreads shelf update). Validates 5+ pages or 20+ minutes of reading.",
+        integration: "Goodreads API + Amazon Reading Insights",
+        canFake: "Medium — can leave app open on device",
+        icon: "📖",
+      },
+      {
+        name: "In-App Reading Timer",
+        reliability: 72,
+        how: "User opens the StreakStake built-in reading timer. App uses screen-on time detection + periodic taps to prevent idle. 20 continuous minutes required with ≥3 activity confirmations.",
+        integration: "Native (no external API)",
+        canFake: "Medium — requires leaving phone active",
+        icon: "⏱️",
+      },
+      {
+        name: "Book Photo + AI Extract",
+        reliability: 80,
+        how: "Photo of current page — OCR extracts text, cross-references against book database (Google Books API) to confirm a real book is being read. Page number tracked daily for progression.",
+        integration: "Google Books API + Google Vision OCR",
+        canFake: "Medium — requires a real book at least",
+        icon: "📸",
+      },
+      {
+        name: "Pocket / Instapaper Article",
+        reliability: 82,
+        how: "OAuth to Pocket/Instapaper. Reads today's 'archived' (completed) items. Validates article length >800 words (approx. 5 min read). Minimum 3 articles = 20 min reading.",
+        integration: "Pocket API v3",
+        canFake: "Medium",
+        icon: "🔖",
+      },
+    ],
+    checkInFlow: ["Tap 'Log Reading'", "Select source: Kindle / Book photo / Timer / Pocket", "Verification runs in background", "Approve + log what you read (optional title entry for social proof)"],
+    antiCheatNotes: "Reading timer uses periodic 'still reading?' tap prompts (randomized at 4–8 min intervals). Kindle sync cross-checks device read time vs. pages read for realistic pace (avg human: 250 words/min). Extreme page counts in seconds = flagged.",
+    frequency: "Daily",
+    minimumDuration: "20 min",
+    gracePeriod: "11:59 PM local time",
+  },
+  {
+    id: "meditation",
+    emoji: "🧘",
+    name: "Meditation",
+    category: "Mind",
+    color: C.violet,
+    description: "Mindfulness session with minimum duration",
+    stakeBonus: "+1.5% APY",
+    verificationMethods: [
+      {
+        name: "Calm / Headspace Session Sync",
+        reliability: 88,
+        how: "OAuth link to Calm or Headspace. Webhook on session_complete event. Validates type = meditation or mindfulness, duration ≥ 10 minutes.",
+        integration: "Calm API (partner) + Headspace API",
+        canFake: "Hard — requires actual app session",
+        icon: "🌊",
+      },
+      {
+        name: "Apple Health Mindful Minutes",
+        reliability: 85,
+        how: "HealthKit HKCategoryTypeIdentifierMindfulSession. Reads today's mindfulness minutes. Minimum 10 minutes. Compatible with any HealthKit-connected meditation app.",
+        integration: "Apple HealthKit",
+        canFake: "Medium",
+        icon: "🍎",
+      },
+      {
+        name: "In-App Guided Timer",
+        reliability: 78,
+        how: "Built-in meditation player with ambient sounds, breathing guides, and a non-skippable 10-minute session. Screen must stay active. Background audio detection.",
+        integration: "Native (Expo AV)",
+        canFake: "Low — requires sitting with phone",
+        icon: "🎵",
+      },
+    ],
+    checkInFlow: ["Tap 'Start Meditation'", "Choose: App Sync or In-App session", "Session runs with breathing guide", "Complete → Mindful minutes logged → Streak updated"],
+    antiCheatNotes: "Phone must stay stationary (accelerometer). Screen must remain active. Session cannot be paused for >60s. Background audio fingerprinting detects if Calm/Headspace is actually playing.",
+    frequency: "Daily",
+    minimumDuration: "10 min",
+    gracePeriod: "11:59 PM local time",
+  },
+  {
+    id: "cold-shower",
+    emoji: "🧊",
+    name: "Cold Shower / Ice Bath",
+    category: "Recovery",
+    color: C.cyan,
+    description: "Cold water exposure — a biohacking staple",
+    stakeBonus: "+3.0% APY",
+    verificationMethods: [
+      {
+        name: "In-App Timer with Heart Rate",
+        reliability: 82,
+        how: "User starts timer before shower. Must hold for 2 minutes minimum. Optional: Apple Watch heart rate spike detection (cold exposure causes rapid HR change of ±15bpm within 30s).",
+        integration: "Apple HealthKit Heart Rate",
+        canFake: "Medium — HRV spike is hard to fake without cold",
+        icon: "💓",
+      },
+      {
+        name: "Video Selfie (10s proof clip)",
+        reliability: 76,
+        how: "Record a 10-second video under running water. AI Vision detects: water running, wet hair/skin, steam or breath visible (for cold). Community peer-review option for disputed cases.",
+        integration: "OpenAI Vision API",
+        canFake: "Hard — video is contextual",
+        icon: "🎥",
+      },
+      {
+        name: "Smart Shower Device (Withings)",
+        reliability: 95,
+        how: "Partner with smart home devices (Withings Health Mate or smart shower thermometers). API reads water temperature < 15°C and duration ≥ 2 minutes.",
+        integration: "Withings API",
+        canFake: "Extremely hard",
+        icon: "🌡️",
+      },
+    ],
+    checkInFlow: ["Tap 'I'm going in 🧊'", "Start timer", "Minimum 2 mins", "Stop → optional video/HR proof → Streak + bonus APY"],
+    antiCheatNotes: "Highest-APY streaks require higher verification tiers. Heart rate data provides passive biological proof. Video AI checks for environmental cues. Community flagging system for suspicious patterns.",
+    frequency: "Daily",
+    minimumDuration: "2 min",
+    gracePeriod: "11:59 PM local time",
+  },
+  {
+    id: "coding",
+    emoji: "💻",
+    name: "Daily Coding",
+    category: "Skills",
+    color: C.lime,
+    description: "Push a commit or complete a coding challenge",
+    stakeBonus: "+2.0% APY",
+    verificationMethods: [
+      {
+        name: "GitHub Commit Webhook",
+        reliability: 95,
+        how: "OAuth GitHub connect. Webhook on push event. Validates commit is not a merge commit, not to a bot account, and author email matches user's registered email. Min 1 commit per day.",
+        integration: "GitHub Webhooks + REST API",
+        canFake: "Hard — requires actual code push",
+        icon: "⚙️",
+      },
+      {
+        name: "LeetCode / HackerRank Solve",
+        reliability: 90,
+        how: "Connect coding challenge platforms via OAuth. Daily problem submission (any difficulty, must pass ≥1 test case). Checks submission timestamp against today's date.",
+        integration: "LeetCode API + HackerRank API",
+        canFake: "Hard",
+        icon: "🧩",
+      },
+      {
+        name: "WakaTime Coding Time",
+        reliability: 92,
+        how: "WakaTime plugin tracks coding time across all IDEs. API reads today's coded_seconds. Minimum 30 minutes of active coding (not idle) in IDE.",
+        integration: "WakaTime API",
+        canFake: "Very hard",
+        icon: "⏱️",
+      },
+    ],
+    checkInFlow: ["Connect GitHub / LeetCode / WakaTime once", "Code daily as normal", "Auto-sync at midnight checks for activity", "Confirmed → Developer streak badge"],
+    antiCheatNotes: "GitHub empty commits ('fix typo') are allowed but monitored. Pattern of 1-character commits every day = trust score penalty. WakaTime idle detection prevents tab-open farming.",
+    frequency: "Daily",
+    minimumDuration: "30 min or 1 commit",
+    gracePeriod: "Midnight UTC",
+  },
+  {
+    id: "nutrition",
+    emoji: "🥗",
+    name: "Healthy Eating",
+    category: "Health",
+    color: C.verified,
+    description: "Log all meals and stay within calorie / macro targets",
+    stakeBonus: "+1.5% APY",
+    verificationMethods: [
+      {
+        name: "MyFitnessPal Sync",
+        reliability: 80,
+        how: "OAuth to MyFitnessPal. API reads diary completeness for today. Validates: all 3 meals logged, calorie total within ±15% of goal, diary marked complete.",
+        integration: "MyFitnessPal API",
+        canFake: "Easy to game — rely on streak momentum as deterrent",
+        icon: "🍎",
+      },
+      {
+        name: "Meal Photo AI Scanner",
+        reliability: 77,
+        how: "Photo of each meal → Passio AI or Calorie Mama API identifies food items, estimates macros, and logs to user's nutrition diary. 3 photos/day = check-in complete.",
+        integration: "Passio Nutrition AI API",
+        canFake: "Medium — requires photographing actual food",
+        icon: "📸",
+      },
+      {
+        name: "Apple Health Nutrition",
+        reliability: 70,
+        how: "HealthKit dietary energy consumed. Reads total calories logged today from any HK-connected app (Cronometer, Carb Manager, etc.). Threshold: >500 kcal logged (a partial day minimum).",
+        integration: "Apple HealthKit",
+        canFake: "Easy — weakest verification",
+        icon: "🍏",
+      },
+    ],
+    checkInFlow: ["Log meals via connected app or photo scan", "3× daily check (breakfast, lunch, dinner)", "Macro dashboard shows today's progress", "Day complete → streak counted"],
+    antiCheatNotes: "Pure calorie logging is gameable. Photo-based AI verification is the recommended tier for bonus APY. Peer accountability groups (optional) add social deterrent for cheating.",
+    frequency: "Daily",
+    minimumDuration: "3 meal logs",
+    gracePeriod: "11:59 PM local",
+  },
+  {
+    id: "sleep",
+    emoji: "😴",
+    name: "Sleep Quality",
+    category: "Recovery",
+    color: C.violet,
+    description: "7–9 hours of quality sleep tracked by wearable",
+    stakeBonus: "+1.5% APY",
+    verificationMethods: [
+      {
+        name: "Apple Watch / Oura Ring Sleep",
+        reliability: 94,
+        how: "HealthKit HKCategoryTypeIdentifierSleepAnalysis. Reads last night's sleep start/end and stages. Validates: total sleep ≥ 7h, <20% time awake, deep + REM > 90 min.",
+        integration: "Apple HealthKit + Oura API",
+        canFake: "Very hard — wearable required",
+        icon: "💍",
+      },
+      {
+        name: "Google Fit Sleep Tracking",
+        reliability: 88,
+        how: "Google Fit Sleep API reads com.google.sleep.segment for previous night. Same quality thresholds as above. Compatible with Fitbit, Galaxy Watch, Pixel Watch.",
+        integration: "Google Fit REST API",
+        canFake: "Hard",
+        icon: "🤖",
+      },
+      {
+        name: "Phone on Bed (Accelerometer)",
+        reliability: 65,
+        how: "User places phone on mattress. App detects stillness + dark environment + silence for ≥7h window. Lowest reliability — no wearable needed but easily fooled.",
+        integration: "Native (Expo Sensors)",
+        canFake: "Easy — but gives no bonus APY",
+        icon: "📱",
+      },
+    ],
+    checkInFlow: ["Enable Sleep tracking in settings once", "Auto-syncs every morning at 7am", "Sleep report shown on wake with quality score", "Score above threshold → streak counts"],
+    antiCheatNotes: "Wearable data only earns full bonus APY. Phone-on-bed mode earns base streak count only. Consecutive nights of exactly 7:00 sleep with perfect metrics = flagged as data anomaly.",
+    frequency: "Daily (previous night)",
+    minimumDuration: "7 hours",
+    gracePeriod: "10:00 AM next morning",
+  },
+  {
+    id: "savings",
+    emoji: "💰",
+    name: "Daily Savings",
+    category: "Finance",
+    color: C.amber,
+    description: "Transfer a fixed amount to savings account daily",
+    stakeBonus: "+2.0% APY",
+    verificationMethods: [
+      {
+        name: "Plaid Bank Transfer Verification",
+        reliability: 96,
+        how: "Plaid connects to user's bank. Reads transactions from today. Validates a transfer to savings/investment account ≥ user's set minimum (e.g. $5/day). Amount is configurable.",
+        integration: "Plaid API",
+        canFake: "Extremely hard — real bank data",
+        icon: "🏦",
+      },
+      {
+        name: "In-App Crypto Transfer",
+        reliability: 99,
+        how: "User stakes a minimum daily crypto amount on-chain (e.g. $2 worth). Blockchain is the source of truth. Transaction hash stored and verified via on-chain event.",
+        integration: "On-chain (native)",
+        canFake: "Impossible — immutable",
+        icon: "⛓️",
+      },
+    ],
+    checkInFlow: ["Set daily savings goal once", "Transfer auto-detected by Plaid OR user confirms crypto stake", "Receipt shown with verification hash", "Streak + APY applied"],
+    antiCheatNotes: "Transfer must be to a different account (not same bank circular transfer). Plaid transaction memo + beneficiary tracked to prevent abuse. Crypto staking is the gold standard — fully trustless.",
+    frequency: "Daily",
+    minimumDuration: "Min. $2 equivalent",
+    gracePeriod: "11:59 PM local",
+  },
+  {
+    id: "journaling",
+    emoji: "✍️",
+    name: "Daily Journaling",
+    category: "Mind",
+    color: C.rose,
+    description: "Write a daily journal entry with a minimum word count",
+    stakeBonus: "+1.0% APY",
+    verificationMethods: [
+      {
+        name: "In-App Journal (Built-in)",
+        reliability: 90,
+        how: "StreakStake has a built-in journal editor. Minimum 100 words. Timestamp locked at submission. Private by default — entries stored encrypted on-device or in encrypted cloud.",
+        integration: "Native (built-in feature)",
+        canFake: "Medium — copy-paste detectable via typing cadence analysis",
+        icon: "📝",
+      },
+      {
+        name: "Day One App Sync",
+        reliability: 88,
+        how: "OAuth to Day One. Reads today's entry via their API. Validates word count ≥ 100 and creation date = today. Day One is the gold standard journaling app.",
+        integration: "Day One API",
+        canFake: "Medium",
+        icon: "📒",
+      },
+      {
+        name: "Notion / Obsidian Webhook",
+        reliability: 80,
+        how: "Notion API reads today's page in a designated journal database. Word count API endpoint checks minimum threshold. Obsidian uses a local plugin that posts to StreakStake webhook.",
+        integration: "Notion API + Obsidian Plugin",
+        canFake: "Medium",
+        icon: "🗂️",
+      },
+    ],
+    checkInFlow: ["Open journal prompt (optional daily AI prompt)", "Write minimum 100 words", "Submit → word count verified", "Streak + private entry saved"],
+    antiCheatNotes: "Typing cadence analysis detects paste-in of lorem ipsum or pre-written text. Entry must be written across >45 seconds to count. Repeated identical submissions across days flagged.",
+    frequency: "Daily",
+    minimumDuration: "100 words",
+    gracePeriod: "11:59 PM local",
+  },
+  {
+    id: "cycling",
+    emoji: "🚴",
+    name: "Cycling",
+    category: "Fitness",
+    color: C.lime,
+    description: "Road, trail, or stationary bike session",
+    stakeBonus: "+2.0% APY",
+    verificationMethods: [
+      {
+        name: "Strava Ride Sync",
+        reliability: 95,
+        how: "Strava webhook on Ride or VirtualRide activity. Validates distance ≥ 5km for outdoor, ≥ 10km for virtual. Elapsed time > 15 minutes.",
+        integration: "Strava API v3",
+        canFake: "Hard",
+        icon: "⚡",
+      },
+      {
+        name: "GPS In-App Tracking",
+        reliability: 93,
+        how: "In-app GPS session. Validates speed profile consistent with cycling (10–60km/h average). Driving speed outliers rejected. Accelerometer cross-checks pedaling cadence rhythm.",
+        integration: "Expo Location + Accelerometer",
+        canFake: "Very hard",
+        icon: "📍",
+      },
+    ],
+    checkInFlow: ["Tap 'Start Ride'", "GPS auto-tracks or sync from Strava after", "Ride validated", "Map route shared to social feed (optional)"],
+    antiCheatNotes: "Speed profile must be consistent with human-powered cycling. GPS points analyzed for continuous movement (no teleports). Stationary bike uses power meter data from Wahoo/Peloton API.",
+    frequency: "Daily",
+    minimumDuration: "15 min",
+    gracePeriod: "11:59 PM local",
+  },
+  {
+    id: "water",
+    emoji: "💧",
+    name: "Hydration",
+    category: "Health",
+    color: C.sky,
+    description: "Drink 8 glasses (2L) of water daily",
+    stakeBonus: "+0.5% APY",
+    verificationMethods: [
+      {
+        name: "Apple Health Water Log",
+        reliability: 75,
+        how: "HealthKit dietary water consumption. Reads total ml logged today from any connected app (WaterMinder, Hydro Coach). Target: ≥2000ml.",
+        integration: "Apple HealthKit",
+        canFake: "Easy — lowest trust tier",
+        icon: "🍏",
+      },
+      {
+        name: "Smart Water Bottle (Hidrate Spark)",
+        reliability: 97,
+        how: "Hidrate Spark smart bottle BLE connection. Tracks exact ml consumed with LED glow system. Real-time sync via their API. Highest trust tier.",
+        integration: "Hidrate Spark API",
+        canFake: "Extremely hard",
+        icon: "💡",
+      },
+      {
+        name: "In-App Tap Log",
+        reliability: 60,
+        how: "Tap 8 times = 8 glasses. Basic honor system with reminder notifications every 2 hours. Lowest reliability tier — earns streak but no APY bonus.",
+        integration: "Native",
+        canFake: "Very easy",
+        icon: "👆",
+      },
+    ],
+    checkInFlow: ["Log each glass via app tap or auto-sync", "Progress ring fills throughout day", "8 glasses → streak complete"],
+    antiCheatNotes: "Lowest-stakes streak category — pure honor system is acceptable. Smart bottle integration earns premium APY tier. Serves as habit gateway for new users entering the app.",
+    frequency: "Daily",
+    minimumDuration: "2L across the day",
+    gracePeriod: "11:59 PM local",
+  },
+];
+
+const INTEGRATIONS = [
+  {
+    category: "🔐 Auth & Security",
+    color: C.coral,
+    items: [
+      { name: "WalletConnect v2", purpose: "Multi-wallet connection standard (MetaMask, Rainbow, Trust)", tier: "Core", docs: "walletconnect.com" },
+      { name: "Privy", purpose: "Embedded wallet for non-crypto users (email → wallet)", tier: "Core", docs: "privy.io" },
+      { name: "Auth0 / Supabase Auth", purpose: "Social login, JWT session management, MFA", tier: "Core", docs: "auth0.com" },
+      { name: "Coinbase Wallet SDK", purpose: "Direct Coinbase Wallet support + fiat on-ramp", tier: "Core", docs: "docs.cloud.coinbase.com" },
+      { name: "MetaMask SDK", purpose: "MetaMask mobile deep-link integration", tier: "Core", docs: "docs.metamask.io" },
+      { name: "Expo Local Authentication", purpose: "Face ID / fingerprint biometric gate", tier: "Core", docs: "docs.expo.dev" },
+    ]
+  },
+  {
+    category: "⛓️ Blockchain & DeFi",
+    color: C.amber,
+    items: [
+      { name: "Alchemy SDK", purpose: "Multi-chain RPC with enhanced APIs, webhooks, NFT metadata", tier: "Core", docs: "alchemy.com" },
+      { name: "Ethers.js v6", purpose: "Ethereum/EVM transaction signing and smart contract calls", tier: "Core", docs: "ethers.org" },
+      { name: "Chainlink Price Feeds", purpose: "Decentralized on-chain price oracles (no CEX dependency)", tier: "Core", docs: "chain.link" },
+      { name: "The Graph Protocol", purpose: "Index and query on-chain staking events via GraphQL", tier: "Core", docs: "thegraph.com" },
+      { name: "LiFi / Socket Protocol", purpose: "Cross-chain bridging for multi-chain positions", tier: "Advanced", docs: "li.fi" },
+      { name: "OpenZeppelin Contracts", purpose: "Battle-tested staking smart contract templates", tier: "Core", docs: "openzeppelin.com" },
+      { name: "Tenderly", purpose: "Smart contract monitoring, debugging, and simulation", tier: "DevOps", docs: "tenderly.co" },
+    ]
+  },
+  {
+    category: "🏋️ Health & Fitness",
+    color: C.lime,
+    items: [
+      { name: "Apple HealthKit", purpose: "iOS health data: workouts, sleep, HR, steps, nutrition", tier: "Core", docs: "developer.apple.com/health-fitness" },
+      { name: "Google Fit REST API", purpose: "Android health data equivalent to HealthKit", tier: "Core", docs: "developers.google.com/fit" },
+      { name: "Strava API v3", purpose: "Run, ride, swim activity sync with webhook support", tier: "Core", docs: "developers.strava.com" },
+      { name: "Oura Ring API", purpose: "Sleep, HRV, readiness scores from Oura ring", tier: "Premium", docs: "cloud.ouraring.com/docs" },
+      { name: "Garmin Health API", purpose: "Activity, sleep, and stress data from Garmin wearables", tier: "Premium", docs: "developer.garmin.com" },
+      { name: "Fitbit Web API", purpose: "Activity, sleep, heart rate from Fitbit devices", tier: "Premium", docs: "dev.fitbit.com" },
+      { name: "Withings Health API", purpose: "Smart scale, sleep mat, thermometer data", tier: "Premium", docs: "developer.withings.com" },
+      { name: "Hidrate Spark API", purpose: "Smart water bottle hydration tracking", tier: "Niche", docs: "hidratespark.com" },
+      { name: "WakaTime API", purpose: "Coding time tracking across all IDEs", tier: "Niche", docs: "wakatime.com/api" },
+    ]
+  },
+  {
+    category: "📍 Location & Maps",
+    color: C.sky,
+    items: [
+      { name: "Google Maps Platform", purpose: "Gym/location detection via Places API, geocoding", tier: "Core", docs: "developers.google.com/maps" },
+      { name: "Mapbox GL", purpose: "Beautiful route visualization for runs/rides (better than Google for app UX)", tier: "Core", docs: "docs.mapbox.com" },
+      { name: "Expo Location API", purpose: "GPS access in React Native with background mode", tier: "Core", docs: "docs.expo.dev/sdk/location" },
+      { name: "Google Places API", purpose: "Gym database lookup within 50m radius for check-in", tier: "Core", docs: "developers.google.com/places" },
+    ]
+  },
+  {
+    category: "🧠 AI & Computer Vision",
+    color: C.violet,
+    items: [
+      { name: "OpenAI GPT-4o Vision", purpose: "Photo proof verification (gym, food, outdoor environment)", tier: "Core", docs: "platform.openai.com" },
+      { name: "Google Vision API", purpose: "OCR for book pages, label detection for gym equipment", tier: "Core", docs: "cloud.google.com/vision" },
+      { name: "Passio Nutrition AI", purpose: "Food photo → calorie/macro estimation (meal logging)", tier: "Premium", docs: "passio.ai" },
+      { name: "Anthropic Claude API", purpose: "Weekly insight generation, streak coaching messages, anomaly explanation", tier: "Premium", docs: "anthropic.com/api" },
+      { name: "Replicate / Stable Diffusion", purpose: "Generate personalized achievement art for milestone NFTs", tier: "Delight", docs: "replicate.com" },
+    ]
+  },
+  {
+    category: "📣 Notifications & Comms",
+    color: C.rose,
+    items: [
+      { name: "Firebase Cloud Messaging", purpose: "Cross-platform push notifications (iOS + Android)", tier: "Core", docs: "firebase.google.com/products/cloud-messaging" },
+      { name: "Expo Push Notifications", purpose: "Managed push via Expo for RN without native config", tier: "Core", docs: "docs.expo.dev/push-notifications" },
+      { name: "Twilio SMS", purpose: "SMS fallback for critical streak-at-risk alerts", tier: "Core", docs: "twilio.com/docs" },
+      { name: "SendGrid / Postmark", purpose: "Transactional email: weekly digest, rewards, security", tier: "Core", docs: "sendgrid.com" },
+      { name: "OneSignal", purpose: "Notification analytics + A/B testing on push copy", tier: "Advanced", docs: "onesignal.com" },
+    ]
+  },
+  {
+    category: "💳 Payments & Finance",
+    color: C.amber,
+    items: [
+      { name: "Stripe", purpose: "Premium subscription billing, one-time purchases", tier: "Core", docs: "stripe.com/docs" },
+      { name: "Plaid", purpose: "Bank account connection for savings streak verification", tier: "Core", docs: "plaid.com/docs" },
+      { name: "Moonpay / Transak", purpose: "Fiat → crypto on-ramp (buy ETH/BNB with credit card)", tier: "Core", docs: "moonpay.com/business" },
+      { name: "RevenueCat", purpose: "Cross-platform subscription management (iOS + Android)", tier: "Core", docs: "revenuecat.com" },
+      { name: "Coinbase Commerce", purpose: "Accept crypto payments for premium plans", tier: "Advanced", docs: "commerce.coinbase.com" },
+    ]
+  },
+  {
+    category: "📊 Analytics & Monitoring",
+    color: C.cyan,
+    items: [
+      { name: "Mixpanel", purpose: "User behavior analytics, funnel analysis, streak event tracking", tier: "Core", docs: "mixpanel.com" },
+      { name: "Amplitude", purpose: "Product analytics alternative with excellent mobile SDK", tier: "Core", docs: "amplitude.com" },
+      { name: "Sentry", purpose: "Error tracking and crash reporting in production", tier: "Core", docs: "sentry.io" },
+      { name: "DataDog", purpose: "Infrastructure monitoring, API latency, Redis/DB health", tier: "DevOps", docs: "datadoghq.com" },
+      { name: "PostHog", purpose: "Open-source analytics + session recording + feature flags", tier: "Advanced", docs: "posthog.com" },
+      { name: "Logflare / Axiom", purpose: "Structured log aggregation and querying", tier: "DevOps", docs: "axiom.co" },
+    ]
+  },
+  {
+    category: "☁️ Infrastructure & Storage",
+    color: C.textSec,
+    items: [
+      { name: "Supabase", purpose: "Postgres DB, Auth, Realtime, Storage — all-in-one BaaS", tier: "Core", docs: "supabase.com/docs" },
+      { name: "Redis (Upstash)", purpose: "Serverless Redis for streak cache, price feeds, leaderboards", tier: "Core", docs: "upstash.com" },
+      { name: "Cloudflare R2", purpose: "S3-compatible object storage for photos, share card images", tier: "Core", docs: "developers.cloudflare.com/r2" },
+      { name: "BullMQ + Redis", purpose: "Job queue for DCA scheduling, notification dispatch, insights generation", tier: "Core", docs: "bullmq.io" },
+      { name: "Cloudinary", purpose: "Image upload, transformation, CDN delivery for profile pics", tier: "Core", docs: "cloudinary.com/documentation" },
+      { name: "Fly.io / Railway", purpose: "Serverless Node.js API deployment with auto-scaling", tier: "DevOps", docs: "fly.io" },
+    ]
+  },
+  {
+    category: "🎮 Gamification & Social",
+    color: C.rose,
+    items: [
+      { name: "GitHub API", purpose: "Commit verification for coding streaks", tier: "Niche", docs: "docs.github.com/en/rest" },
+      { name: "Strava Social Graph", purpose: "Friend activity feed, segment challenges", tier: "Social", docs: "developers.strava.com" },
+      { name: "Dynamic.xyz NFT", purpose: "Mint streak achievement NFTs as soulbound tokens", tier: "Web3", docs: "dynamic.xyz" },
+      { name: "Branch.io", purpose: "Deep linking + referral attribution tracking", tier: "Growth", docs: "branch.io" },
+      { name: "Appsflyer", purpose: "Mobile attribution, ad campaign ROI tracking", tier: "Growth", docs: "appsflyer.com" },
+      { name: "Lottiefiles", purpose: "Animated illustrations for empty states, celebrations, onboarding", tier: "UX", docs: "lottiefiles.com" },
+    ]
+  },
+];
+
+// ─── UI Components ────────────────────────────────────────────────────────────
+
+const pill = (label, color) => (
+  <span style={{
+    background: color + "18", color, border: `1px solid ${color}30`,
+    padding: "2px 9px", borderRadius: 20,
+    fontSize: 10, fontFamily: "'IBM Plex Mono', monospace",
+    letterSpacing: "0.05em", whiteSpace: "nowrap",
+  }}>{label}</span>
+);
+
+const severityColor = { P0: C.coral, P1: C.amber, P2: C.sky };
+
+function MissingFeatureSection({ name, data }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div style={{ marginBottom: 8, border: `1px solid ${open ? data.color + "40" : C.border}`, borderRadius: 10, overflow: "hidden", transition: "border-color 0.2s" }}>
+      <div onClick={() => setOpen(!open)} style={{ padding: "14px 20px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", background: open ? C.lift : C.panel }}>
+        <span style={{ fontSize: 20 }}>{data.icon}</span>
+        <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: C.text, fontFamily: "'Syne', sans-serif" }}>{name}</span>
+        <span style={{ fontSize: 11, color: data.color, fontFamily: "'IBM Plex Mono', monospace" }}>{data.items.length} items</span>
+        <span style={{ color: C.textMut, fontSize: 14, transform: open ? "rotate(180deg)" : "none", transition: "0.2s" }}>↓</span>
+      </div>
+      {open && (
+        <div style={{ background: C.deep, padding: "4px 0" }}>
+          {data.items.map((item, i) => (
+            <div key={i} style={{
+              padding: "10px 20px", display: "flex", alignItems: "center", gap: 10,
+              borderTop: i === 0 ? "none" : `1px solid ${C.border}`,
+            }}>
+              <div style={{ width: 6, height: 6, borderRadius: "50%", background: severityColor[item.severity] || C.textMut, flexShrink: 0 }} />
+              <span style={{ flex: 1, fontSize: 13, color: C.textSec, fontFamily: "'Lora', serif" }}>{item.label}</span>
+              <div style={{ display: "flex", gap: 6 }}>
+                {pill(item.severity, severityColor[item.severity] || C.textMut)}
+                {pill(item.type, data.color)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VerificationBar({ value, color }) {
+  return (
+    <div style={{ position: "relative", height: 5, background: C.dim, borderRadius: 3, overflow: "hidden", flex: 1 }}>
+      <div style={{ position: "absolute", left: 0, top: 0, height: "100%", width: `${value}%`, background: color, borderRadius: 3 }} />
+    </div>
+  );
+}
+
+function StreakTemplateCard({ template }) {
+  const [expanded, setExpanded] = useState(false);
+  const [activeMethod, setActiveMethod] = useState(0);
+  return (
+    <div style={{
+      border: `1px solid ${expanded ? template.color + "50" : C.border}`,
+      borderRadius: 12, overflow: "hidden", marginBottom: 12,
+      background: C.panel, transition: "border-color 0.2s",
+    }}>
+      <div onClick={() => setExpanded(!expanded)} style={{ padding: "16px 20px", cursor: "pointer", display: "flex", gap: 14, alignItems: "center" }}>
+        <div style={{
+          width: 48, height: 48, borderRadius: 12,
+          background: template.color + "20", border: `1px solid ${template.color}30`,
+          display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, flexShrink: 0,
+        }}>{template.emoji}</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 15, fontWeight: 700, color: C.text, fontFamily: "'Syne', sans-serif" }}>{template.name}</span>
+            {pill(template.category, template.color)}
+            <span style={{
+              background: C.verified + "20", color: C.verified, border: `1px solid ${C.verified}30`,
+              padding: "2px 9px", borderRadius: 20, fontSize: 10, fontFamily: "'IBM Plex Mono', monospace",
+            }}>{template.stakeBonus} stake bonus</span>
+          </div>
+          <div style={{ fontSize: 12, color: C.textSec }}>{template.description}</div>
+        </div>
+        <div style={{ display: "flex", flex: "column", alignItems: "flex-end", gap: 4, flexShrink: 0 }}>
+          <div style={{ fontSize: 11, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace" }}>{template.verificationMethods.length} verification methods</div>
+          <div style={{ color: C.textMut, transform: expanded ? "rotate(180deg)" : "none", transition: "0.2s" }}>↓</div>
+        </div>
+      </div>
+
+      {expanded && (
+        <div style={{ borderTop: `1px solid ${C.border}`, background: C.deep }}>
+          {/* Meta row */}
+          <div style={{ display: "flex", gap: 0, borderBottom: `1px solid ${C.border}` }}>
+            {[
+              { label: "Frequency", val: template.frequency },
+              { label: "Min. Duration", val: template.minimumDuration },
+              { label: "Grace Period", val: template.gracePeriod },
+            ].map((m, i) => (
+              <div key={i} style={{ flex: 1, padding: "10px 16px", borderRight: i < 2 ? `1px solid ${C.border}` : "none" }}>
+                <div style={{ fontSize: 10, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", marginBottom: 3 }}>{m.label}</div>
+                <div style={{ fontSize: 12, color: C.lime, fontFamily: "'IBM Plex Mono', monospace" }}>{m.val}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* Verification methods */}
+          <div style={{ padding: 20 }}>
+            <div style={{ fontSize: 10, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 12 }}>
+              Verification Methods
+            </div>
+            <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+              {template.verificationMethods.map((m, i) => (
+                <button key={i} onClick={() => setActiveMethod(i)} style={{
+                  background: activeMethod === i ? template.color + "25" : C.surface,
+                  border: `1px solid ${activeMethod === i ? template.color + "60" : C.border}`,
+                  color: activeMethod === i ? template.color : C.textSec,
+                  padding: "6px 14px", borderRadius: 20, cursor: "pointer",
+                  fontSize: 12, fontFamily: "'IBM Plex Mono', monospace",
+                  display: "flex", alignItems: "center", gap: 6,
+                }}>
+                  <span>{m.icon}</span> {m.name}
+                </button>
+              ))}
+            </div>
+
+            {/* Active method detail */}
+            {template.verificationMethods[activeMethod] && (() => {
+              const m = template.verificationMethods[activeMethod];
+              return (
+                <div style={{ background: C.surface, border: `1px solid ${C.border}`, borderRadius: 10, padding: 16 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                    <span style={{ fontSize: 20 }}>{m.icon}</span>
+                    <span style={{ fontSize: 14, fontWeight: 600, color: C.text, fontFamily: "'Syne', sans-serif" }}>{m.name}</span>
+                    <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>
+                      <VerificationBar value={m.reliability} color={template.color} />
+                      <span style={{ fontSize: 11, color: template.color, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}>{m.reliability}% reliable</span>
+                    </div>
+                  </div>
+                  <div style={{ fontSize: 13, color: C.textSec, lineHeight: 1.7, marginBottom: 10 }}>{m.how}</div>
+                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                    {pill("Integration: " + m.integration, C.cyan)}
+                    {pill("Spoofability: " + m.canFake, m.canFake.includes("Extremely") || m.canFake.includes("Very") || m.canFake.includes("Impossible") ? C.verified : m.canFake.includes("Easy") ? C.coral : C.amber)}
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Check-in flow */}
+            <div style={{ marginTop: 16 }}>
+              <div style={{ fontSize: 10, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", letterSpacing: "0.1em", marginBottom: 10 }}>Check-In Flow</div>
+              <div style={{ display: "flex", gap: 0, alignItems: "center", flexWrap: "wrap" }}>
+                {template.checkInFlow.map((step, i) => (
+                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    <div style={{
+                      background: template.color + "20", border: `1px solid ${template.color}40`,
+                      color: template.color, padding: "5px 12px", borderRadius: 20,
+                      fontSize: 12, fontFamily: "'IBM Plex Mono', monospace",
+                    }}>{step}</div>
+                    {i < template.checkInFlow.length - 1 && <span style={{ color: C.textMut, padding: "0 2px" }}>→</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Anti-cheat */}
+            <div style={{ marginTop: 12, padding: "10px 14px", background: C.ink, borderRadius: 8, border: `1px solid ${C.coral}20` }}>
+              <span style={{ fontSize: 10, color: C.coral, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                🛡 Anti-Cheat Logic:{" "}
+              </span>
+              <span style={{ fontSize: 12, color: C.textSec, lineHeight: 1.6 }}>{template.antiCheatNotes}</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function IntegrationSection({ data }) {
+  const [open, setOpen] = useState(false);
+  const tierColor = { Core: C.lime, Premium: C.amber, Advanced: C.violet, DevOps: C.sky, Niche: C.textSec, "Web3": C.cyan, Growth: C.rose, Social: C.sky, UX: C.rose, DevEx: C.textSec };
+  return (
+    <div style={{ marginBottom: 8, border: `1px solid ${open ? data.color + "40" : C.border}`, borderRadius: 10, overflow: "hidden" }}>
+      <div onClick={() => setOpen(!open)} style={{ padding: "14px 20px", display: "flex", alignItems: "center", gap: 12, cursor: "pointer", background: open ? C.lift : C.panel }}>
+        <span style={{ fontSize: 18 }}>{data.category.split(" ")[0]}</span>
+        <span style={{ flex: 1, fontSize: 14, fontWeight: 600, color: C.text, fontFamily: "'Syne', sans-serif" }}>{data.category.split(" ").slice(1).join(" ")}</span>
+        <span style={{ fontSize: 11, color: data.color, fontFamily: "'IBM Plex Mono', monospace" }}>{data.items.length} integrations</span>
+        <span style={{ color: C.textMut, transform: open ? "rotate(180deg)" : "none", transition: "0.2s" }}>↓</span>
+      </div>
+      {open && (
+        <div style={{ background: C.deep }}>
+          {data.items.map((item, i) => (
+            <div key={i} style={{ padding: "12px 20px", borderTop: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 3 }}>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: C.text, fontFamily: "'Syne', sans-serif" }}>{item.name}</span>
+                  {pill(item.tier, tierColor[item.tier] || C.textSec)}
+                </div>
+                <div style={{ fontSize: 12, color: C.textSec }}>{item.purpose}</div>
+              </div>
+              <span style={{ fontSize: 11, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace", whiteSpace: "nowrap" }}>{item.docs}</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Main ─────────────────────────────────────────────────────────────────────
+export default function App() {
+  const [tab, setTab] = useState("missing");
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    const s = document.createElement("style");
+    s.textContent = FONTS + `
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      body { background: ${C.ink}; }
+      ::-webkit-scrollbar { width: 5px; }
+      ::-webkit-scrollbar-thumb { background: ${C.dim}; border-radius: 3px; }
+      @keyframes fadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:translateY(0); } }
+    `;
+    document.head.appendChild(s);
+    setTimeout(() => setLoaded(true), 80);
+    return () => document.head.removeChild(s);
+  }, []);
+
+  const tabs = [
+    { id: "missing", label: "Missing Features", count: Object.values(MISSING_FEATURES).reduce((s, d) => s + d.items.length, 0) },
+    { id: "streaks", label: "Streak Templates", count: STREAK_TEMPLATES.length },
+    { id: "integrations", label: "Integrations", count: INTEGRATIONS.reduce((s, d) => s + d.items.length, 0) },
+  ];
+
+  const totalMissing = Object.values(MISSING_FEATURES).reduce((s, d) => s + d.items.length, 0);
+  const p0Count = Object.values(MISSING_FEATURES).flatMap(d => d.items).filter(i => i.severity === "P0").length;
+
+  return (
+    <div style={{ minHeight: "100vh", background: C.ink, fontFamily: "'Lora', serif", opacity: loaded ? 1 : 0, transition: "opacity 0.4s" }}>
+
+      {/* Sticky Header */}
+      <div style={{ position: "sticky", top: 0, zIndex: 100, background: C.deep, borderBottom: `1px solid ${C.border}` }}>
+        <div style={{ maxWidth: 1060, margin: "0 auto", padding: "0 24px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16, height: 58 }}>
+            <div style={{
+              width: 34, height: 34, borderRadius: 8, flexShrink: 0,
+              background: `linear-gradient(135deg, ${C.lime}, ${C.cyan})`,
+              display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16,
+            }}>🔥</div>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: C.text, fontFamily: "'Syne', sans-serif", letterSpacing: "0.02em" }}>StreakStake</div>
+              <div style={{ fontSize: 10, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace", letterSpacing: "0.1em" }}>SUPER-APP BLUEPRINT</div>
+            </div>
+            <div style={{ flex: 1 }} />
+            <div style={{ display: "flex", gap: 3 }}>
+              {tabs.map(t => (
+                <button key={t.id} onClick={() => setTab(t.id)} style={{
+                  background: tab === t.id ? C.lime + "20" : "transparent",
+                  border: `1px solid ${tab === t.id ? C.lime + "50" : "transparent"}`,
+                  color: tab === t.id ? C.limeGlow : C.textSec,
+                  padding: "6px 14px", borderRadius: 6, cursor: "pointer",
+                  fontSize: 12, fontFamily: "'IBM Plex Mono', monospace",
+                  display: "flex", alignItems: "center", gap: 6,
+                }}>
+                  {t.label}
+                  <span style={{ background: tab === t.id ? C.lime + "30" : C.surface, color: tab === t.id ? C.lime : C.textMut, borderRadius: 10, padding: "1px 6px", fontSize: 10 }}>{t.count}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1060, margin: "0 auto", padding: "28px 24px" }}>
+
+        {/* Hero */}
+        <div style={{ marginBottom: 28, animation: "fadeUp 0.5s ease both" }}>
+          <div style={{ fontSize: 10, color: C.lime, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", letterSpacing: "0.2em", marginBottom: 10 }}>
+            Complete Gap Analysis
+          </div>
+          <h1 style={{ fontSize: 32, fontWeight: 400, color: C.text, fontFamily: "'Syne', sans-serif", lineHeight: 1.2, marginBottom: 10 }}>
+            Everything StreakStake Needs<br />
+            <span style={{ color: C.limeGlow }}>to Become a Super-App</span>
+          </h1>
+          <p style={{ fontSize: 14, color: C.textSec, maxWidth: 600, lineHeight: 1.8 }}>
+            {totalMissing} missing items across UI, UX, features, and security · {STREAK_TEMPLATES.length} streak templates with multi-method verification ·{" "}
+            {INTEGRATIONS.reduce((s, d) => s + d.items.length, 0)} external integrations catalogued
+          </p>
+        </div>
+
+        {/* Stats */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 1, background: C.border, borderRadius: 10, overflow: "hidden", marginBottom: 24, border: `1px solid ${C.border}` }}>
+          {[
+            { label: "Missing Features", value: totalMissing, color: C.lime },
+            { label: "P0 Critical Items", value: p0Count, color: C.coral },
+            { label: "Streak Templates", value: STREAK_TEMPLATES.length, color: C.amber },
+            { label: "API Integrations", value: INTEGRATIONS.reduce((s, d) => s + d.items.length, 0), color: C.cyan },
+          ].map((s, i) => (
+            <div key={i} style={{ background: C.panel, padding: "16px 20px", textAlign: "center" }}>
+              <div style={{ fontSize: 26, fontWeight: 800, color: s.color, fontFamily: "'Syne', sans-serif", marginBottom: 4 }}>{s.value}</div>
+              <div style={{ fontSize: 10, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace", textTransform: "uppercase", letterSpacing: "0.06em" }}>{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        {/* Missing Features Tab */}
+        {tab === "missing" && (
+          <div style={{ animation: "fadeUp 0.35s ease both" }}>
+            <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap" }}>
+              {[["P0 Critical", C.coral, p0Count], ["P1 High", C.amber, Object.values(MISSING_FEATURES).flatMap(d => d.items).filter(i => i.severity === "P1").length], ["P2 Nice-to-have", C.sky, Object.values(MISSING_FEATURES).flatMap(d => d.items).filter(i => i.severity === "P2").length]].map(([label, color, count]) => (
+                <div key={label} style={{ background: color + "15", border: `1px solid ${color}30`, borderRadius: 8, padding: "8px 16px", display: "flex", gap: 8, alignItems: "center" }}>
+                  <div style={{ width: 8, height: 8, borderRadius: "50%", background: color }} />
+                  <span style={{ fontSize: 12, color, fontFamily: "'IBM Plex Mono', monospace" }}>{label}: {count} items</span>
+                </div>
+              ))}
+            </div>
+            {Object.entries(MISSING_FEATURES).map(([name, data]) => (
+              <MissingFeatureSection key={name} name={name} data={data} />
+            ))}
+          </div>
+        )}
+
+        {/* Streak Templates Tab */}
+        {tab === "streaks" && (
+          <div style={{ animation: "fadeUp 0.35s ease both" }}>
+            <div style={{ padding: "14px 20px", background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, marginBottom: 20 }}>
+              <div style={{ fontSize: 12, color: C.lime, fontFamily: "'IBM Plex Mono', monospace", marginBottom: 6 }}>🛡 Truth Verification Philosophy</div>
+              <div style={{ fontSize: 13, color: C.textSec, lineHeight: 1.8 }}>
+                Each streak template uses a <strong style={{ color: C.text }}>tiered verification system</strong>: higher-trust methods earn higher APY bonuses.
+                The base streak preserves the user's staking multiplier. Biologically-backed verification (GPS, heart rate, wearable)
+                earns the full APY boost. Photo + AI vision provides a mid-tier. Pure honor-system methods count the streak but earn no APY premium.
+                All methods cross-check <strong style={{ color: C.text }}>timestamp, device metadata, and behavioral patterns</strong> to detect gaming.
+              </div>
+            </div>
+            {STREAK_TEMPLATES.map(t => <StreakTemplateCard key={t.id} template={t} />)}
+          </div>
+        )}
+
+        {/* Integrations Tab */}
+        {tab === "integrations" && (
+          <div style={{ animation: "fadeUp 0.35s ease both" }}>
+            <div style={{ padding: "14px 20px", background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, marginBottom: 20 }}>
+              <div style={{ fontSize: 12, color: C.cyan, fontFamily: "'IBM Plex Mono', monospace", marginBottom: 6 }}>🔌 Integration Stack Architecture</div>
+              <div style={{ fontSize: 13, color: C.textSec, lineHeight: 1.8 }}>
+                <strong style={{ color: C.lime }}>Core</strong> integrations are required for the MVP.{" "}
+                <strong style={{ color: C.amber }}>Premium</strong> integrations unlock higher APY verification tiers.{" "}
+                <strong style={{ color: C.violet }}>Advanced</strong> integrations power growth and insights at scale.{" "}
+                <strong style={{ color: C.textSec }}>DevOps</strong> integrations are non-negotiable for production reliability.
+              </div>
+            </div>
+            {INTEGRATIONS.map((d, i) => <IntegrationSection key={i} data={d} />)}
+          </div>
+        )}
+
+        {/* Footer */}
+        <div style={{ marginTop: 48, paddingTop: 24, borderTop: `1px solid ${C.border}`, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ fontSize: 11, color: C.textMut, fontFamily: "'IBM Plex Mono', monospace" }}>
+            StreakStake · Super-App Blueprint · {new Date().toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+          </div>
+          <div style={{ display: "flex", gap: 16, fontSize: 11, fontFamily: "'IBM Plex Mono', monospace" }}>
+            <span style={{ color: C.lime }}>{totalMissing} gaps identified</span>
+            <span style={{ color: C.textMut }}>·</span>
+            <span style={{ color: C.amber }}>{STREAK_TEMPLATES.length} verified templates</span>
+            <span style={{ color: C.textMut }}>·</span>
+            <span style={{ color: C.cyan }}>{INTEGRATIONS.reduce((s, d) => s + d.items.length, 0)} integrations</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

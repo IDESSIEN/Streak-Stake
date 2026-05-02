@@ -15,6 +15,8 @@ type PactsContextType = {
   simulateTick: () => Promise<PartnerMissEvent[]>;
   placeBond: (pactId: string, amount: number) => Promise<Bond | null>;
   updateWallet: (patch: Partial<Pick<Wallet, "username" | "avatarUri">>) => Promise<void>;
+  deposit: (amount: number) => Promise<void>;
+  withdraw: (amount: number) => Promise<boolean>;
   resetAll: () => Promise<void>;
   isLoading: boolean;
   pendingWin: PartnerMissEvent | null;
@@ -415,6 +417,46 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     await saveData({ wallet: updated, pacts, activity, leaderboard, hasSeenOnboarding });
   };
 
+  const deposit = async (amount: number) => {
+    if (!wallet || amount <= 0) return;
+    const rounded = Math.round(amount * 1000) / 1000;
+    const updated: Wallet = { ...wallet, balance: Math.round((wallet.balance + rounded) * 1000) / 1000 };
+    const newEvent: ActivityEvent = {
+      id: Math.random().toString(36).slice(2),
+      pactId: "wallet",
+      type: "deposit",
+      timestamp: Date.now(),
+      message: `Deposited ${rounded.toFixed(3)} MON`,
+      amount: rounded,
+      txHash: generateFakeTxHash(),
+    };
+    const newActivity = [newEvent, ...activity];
+    setWallet(updated);
+    setActivity(newActivity);
+    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding });
+  };
+
+  const withdraw = async (amount: number): Promise<boolean> => {
+    if (!wallet || amount <= 0) return false;
+    const rounded = Math.round(amount * 1000) / 1000;
+    if (rounded > wallet.balance) return false;
+    const updated: Wallet = { ...wallet, balance: Math.round((wallet.balance - rounded) * 1000) / 1000 };
+    const newEvent: ActivityEvent = {
+      id: Math.random().toString(36).slice(2),
+      pactId: "wallet",
+      type: "withdraw",
+      timestamp: Date.now(),
+      message: `Withdrew ${rounded.toFixed(3)} MON`,
+      amount: rounded,
+      txHash: generateFakeTxHash(),
+    };
+    const newActivity = [newEvent, ...activity];
+    setWallet(updated);
+    setActivity(newActivity);
+    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding });
+    return true;
+  };
+
   const resetAll = async () => {
     await AsyncStorage.removeItem(STORAGE_KEY);
     setWallet(null);
@@ -425,7 +467,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, resetAll, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
       {children}
     </PactsContext.Provider>
   );

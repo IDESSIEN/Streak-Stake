@@ -46,7 +46,9 @@ export type ActivityEventType =
   | "milestone"
   | "pact_complete"
   | "bond_placed"
-  | "bond_settled";
+  | "bond_settled"
+  | "deposit"
+  | "withdraw";
 
 export type ActivityEvent = {
   id: string;
