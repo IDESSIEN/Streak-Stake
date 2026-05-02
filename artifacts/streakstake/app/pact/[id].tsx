@@ -26,12 +26,13 @@ function dayLabel(startDate: number, day: number): string {
 
 export default function PactDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { pacts, activity, placeBond, wallet } = usePacts();
+  const { pacts, activity, placeBond, wallet, archivePact } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [showShareCard, setShowShareCard] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
   const cardRef = useRef<View>(null);
 
   const pact = pacts.find((p) => p.id === id);
@@ -379,7 +380,7 @@ export default function PactDetailScreen() {
       </ScrollView>
 
       <View style={[styles.ctaContainer, { paddingBottom: insets.bottom || 20 }]}>
-        {!todayCheckedIn && (
+        {pact.status === "active" && !todayCheckedIn && (
           <TouchableOpacity
             style={styles.ctaBtnWrapper}
             onPress={() => {
@@ -396,6 +397,26 @@ export default function PactDetailScreen() {
               <Text style={styles.ctaBtnText}>CHECK IN NOW</Text>
             </LinearGradient>
           </TouchableOpacity>
+        )}
+        {(pact.status === "completed" || pact.status === "failed") && (
+          <TouchableOpacity
+            style={styles.ctaBtnWrapper}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              setShowArchiveConfirm(true);
+            }}
+          >
+            <View style={[styles.ctaBtn, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border }]}>
+              <Feather name="archive" size={16} color={colors.mutedForeground} style={{ marginRight: 8 }} />
+              <Text style={[styles.ctaBtnText, { color: colors.mutedForeground }]}>ARCHIVE PACT</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+        {pact.status === "archived" && (
+          <View style={[styles.ctaBtn, { backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border, marginBottom: 4 }]}>
+            <Feather name="check" size={15} color={colors.primary} style={{ marginRight: 8 }} />
+            <Text style={[styles.ctaBtnText, { color: colors.primary }]}>ARCHIVED</Text>
+          </View>
         )}
         <View style={styles.bottomBtns}>
           <TouchableOpacity
@@ -434,6 +455,45 @@ export default function PactDetailScreen() {
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Archive Confirmation Modal */}
+      <Modal visible={showArchiveConfirm} transparent animationType="fade" onRequestClose={() => setShowArchiveConfirm(false)}>
+        <Pressable style={styles.shareOverlay} onPress={() => setShowArchiveConfirm(false)}>
+          <Pressable onPress={() => {}} style={[styles.shareSheet, { paddingTop: 28, paddingBottom: 32 }]}>
+            <View style={styles.shareHandle} />
+            <View style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: "#1f1f24", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+              <Feather name="archive" size={24} color="#836EF9" />
+            </View>
+            <Text style={[styles.shareTitle, { color: "#fff", marginBottom: 8 }]}>Archive this pact?</Text>
+            <Text style={[styles.shareSub, { color: "#8888aa", marginBottom: 28 }]}>
+              It will be hidden from your active list and moved to History. You can still view it there.
+            </Text>
+            <TouchableOpacity
+              onPress={() => {
+                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+                archivePact(pact.id);
+                setShowArchiveConfirm(false);
+                router.back();
+              }}
+              activeOpacity={0.85}
+              style={[styles.shareActionBtn]}
+            >
+              <LinearGradient
+                colors={["#836EF9", "#6B4FE8"]}
+                style={styles.shareActionGrad}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+              >
+                <Feather name="archive" size={16} color="#fff" />
+                <Text style={styles.shareActionText}>ARCHIVE PACT</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => setShowArchiveConfirm(false)} style={styles.shareCancelBtn}>
+              <Text style={[styles.shareCancelText, { color: "#8888aa" }]}>Cancel</Text>
+            </TouchableOpacity>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* Share Card Modal */}
       <Modal visible={showShareCard} transparent animationType="fade" onRequestClose={() => setShowShareCard(false)}>

@@ -6,7 +6,7 @@ export type Wallet = {
   createdAt: number;
 };
 
-export type PactStatus = "pending" | "active" | "completed" | "failed";
+export type PactStatus = "pending" | "active" | "completed" | "failed" | "archived";
 
 export type BondStatus = "active" | "won" | "lost";
 

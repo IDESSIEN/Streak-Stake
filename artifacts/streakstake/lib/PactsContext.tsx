@@ -18,6 +18,7 @@ type PactsContextType = {
   updateWallet: (patch: Partial<Pick<Wallet, "username" | "avatarUri">>) => Promise<void>;
   deposit: (amount: number) => Promise<void>;
   withdraw: (amount: number) => Promise<boolean>;
+  archivePact: (pactId: string) => Promise<void>;
   resetAll: () => Promise<void>;
   restoreWallet: (phrase: string[]) => Promise<"ok" | "not_found">;
   isLoading: boolean;
@@ -465,6 +466,14 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     return true;
   };
 
+  const archivePact = async (pactId: string) => {
+    const updatedPacts = pacts.map((p) =>
+      p.id === pactId ? { ...p, status: "archived" as const } : p
+    );
+    setPacts(updatedPacts);
+    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, hasSeenOnboarding });
+  };
+
   const resetAll = async () => {
     await AsyncStorage.removeItem(STORAGE_KEY);
     setWallet(null);
@@ -493,7 +502,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, resetAll, restoreWallet, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
       {children}
     </PactsContext.Provider>
   );

@@ -28,7 +28,9 @@ import { useMarketData, getFngColor } from "@/hooks/useMarketData";
 import { TxHashLink } from "@/components/TxHashLink";
 
 export default function HomeScreen() {
-  const { wallet, pacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
+  const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
+  const pacts = allPacts.filter((p) => p.status !== "archived");
+  const archivedCount = allPacts.filter((p) => p.status === "archived").length;
   useDailyTick();
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -364,7 +366,16 @@ export default function HomeScreen() {
         {/* Active Pacts */}
         {pacts.length > 0 && (
           <View style={styles.section}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Active Pacts</Text>
+            <View style={[styles.sectionRow, { marginBottom: 0 }]}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Active Pacts</Text>
+              {archivedCount > 0 && (
+                <TouchableOpacity onPress={() => router.push("/(tabs)/history")} activeOpacity={0.7}>
+                  <Text style={[styles.archiveLink, { color: colors.mutedForeground }]}>
+                    {archivedCount} archived
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -760,6 +771,8 @@ const styles = StyleSheet.create({
   toolLabel: { fontSize: 16, fontFamily: "Inter_700Bold" },
   toolSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
 
+  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
+  archiveLink: { fontSize: 13, fontFamily: "Inter_500Medium" },
   pactsScroll: { paddingHorizontal: 20, gap: 16 },
   pactCard: { width: 240, padding: 20, borderRadius: 16, borderWidth: 1 },
   pactHabit: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
