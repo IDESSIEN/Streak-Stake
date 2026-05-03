@@ -17,6 +17,7 @@ export default function CreateStep1() {
   const [inviteStake, setInviteStake] = useState("1");
   const [inviteDuration, setInviteDuration] = useState("30");
   const [inviteSending, setInviteSending] = useState(false);
+  const [inviteSuccess, setInviteSuccess] = useState(false);
   const colors = useColors();
   const router = useRouter();
   const { sendInvite } = usePacts();
@@ -58,12 +59,15 @@ export default function CreateStep1() {
     try {
       await sendInvite({ toName: inviteToName.trim(), habit: inviteHabit.trim(), stakePerDay: stake, durationDays: duration });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      setInviteModalOpen(false);
+      setInviteSuccess(true);
+      setTimeout(() => {
+        setInviteModalOpen(false);
+        setInviteSuccess(false);
+      }, 1600);
       setInviteToName("");
       setInviteHabit("");
       setInviteStake("1");
       setInviteDuration("30");
-      Alert.alert("Invite sent!", `${inviteToName.trim()} will see your invite in their notifications.`);
     } finally {
       setInviteSending(false);
     }
@@ -206,13 +210,22 @@ export default function CreateStep1() {
               </View>
             </View>
             <View style={styles.modalActions}>
-              <TouchableOpacity onPress={onSendInvite} disabled={inviteSending} style={[styles.modalBtn, { backgroundColor: colors.primary, opacity: inviteSending ? 0.6 : 1 }]}>
-                <Text style={styles.modalBtnText}>{inviteSending ? "Sending…" : "Send Invite"}</Text>
+              <TouchableOpacity onPress={onSendInvite} disabled={inviteSending || inviteSuccess} style={[styles.modalBtn, { backgroundColor: colors.primary, opacity: inviteSending || inviteSuccess ? 0.6 : 1 }]}>
+                <Text style={styles.modalBtnText}>{inviteSuccess ? "Sent" : inviteSending ? "Sending…" : "Send Invite"}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => setInviteModalOpen(false)} style={[styles.modalBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
                 <Text style={[styles.modalBtnText, { color: colors.text }]}>Cancel</Text>
               </TouchableOpacity>
             </View>
+            {inviteSuccess && (
+              <View style={[styles.successBanner, { borderColor: colors.primary, backgroundColor: colors.primary + "16" }]}>
+                <Feather name="send" size={16} color={colors.primary} />
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.successTitle, { color: colors.text }]}>Hang tight, your Partner is coming through</Text>
+                  <Text style={[styles.successSub, { color: colors.mutedForeground }]}>The invite is on its way and will land in their inbox shortly.</Text>
+                </View>
+              </View>
+            )}
           </Pressable>
         </Pressable>
       </Modal>
@@ -285,6 +298,9 @@ const styles = StyleSheet.create({
   modalActions: { flexDirection: "row", gap: 10 },
   modalBtn: { flex: 1, borderRadius: 14, paddingVertical: 13, alignItems: "center", borderWidth: 1 },
   modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_700Bold" },
+  successBanner: { flexDirection: "row", alignItems: "flex-start", gap: 10, borderWidth: 1, borderRadius: 16, padding: 14 },
+  successTitle: { fontSize: 15, fontFamily: "Inter_700Bold", lineHeight: 20 },
+  successSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17, marginTop: 3 },
   footer: { padding: 20, paddingBottom: 40 },
   btnWrapper: { width: "100%" },
   btn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },
