@@ -1,17 +1,25 @@
 import React, { useState } from "react";
-import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Pressable } from "react-native";
+import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView, Pressable, Alert, Modal } from "react-native";
 import { useRouter } from "expo-router";
 import { useColors } from "@/hooks/useColors";
 import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { PACT_TEMPLATES, PactTemplate } from "@/lib/templates";
+import { usePacts } from "@/lib/PactsContext";
 
 export default function CreateStep1() {
   const [habit, setHabit] = useState("");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
+  const [inviteToName, setInviteToName] = useState("");
+  const [inviteHabit, setInviteHabit] = useState("");
+  const [inviteStake, setInviteStake] = useState("1");
+  const [inviteDuration, setInviteDuration] = useState("30");
+  const [inviteSending, setInviteSending] = useState(false);
   const colors = useColors();
   const router = useRouter();
+  const { sendInvite } = usePacts();
 
   const selectedTemplate = PACT_TEMPLATES.find((t) => t.id === selectedTemplateId) || null;
 
@@ -33,6 +41,32 @@ export default function CreateStep1() {
       }
     }
     router.push({ pathname: "/create/partner", params });
+  };
+
+  const onSendInvite = async () => {
+    if (!inviteToName.trim() || !inviteHabit.trim()) {
+      Alert.alert("Missing fields", "Enter a recipient username and a habit.");
+      return;
+    }
+    const stake = parseFloat(inviteStake);
+    const duration = parseInt(inviteDuration, 10);
+    if (!stake || stake <= 0 || !duration || duration <= 0) {
+      Alert.alert("Invalid values", "Stake and duration must be positive numbers.");
+      return;
+    }
+    setInviteSending(true);
+    try {
+      await sendInvite({ toName: inviteToName.trim(), habit: inviteHabit.trim(), stakePerDay: stake, durationDays: duration });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setInviteModalOpen(false);
+      setInviteToName("");
+      setInviteHabit("");
+      setInviteStake("1");
+      setInviteDuration("30");
+      Alert.alert("Invite sent!", `${inviteToName.trim()} will see your invite in their notifications.`);
+    } finally {
+      setInviteSending(false);
+    }
   };
 
   return (
@@ -113,6 +147,17 @@ export default function CreateStep1() {
             </Text>
           </View>
         )}
+
+        <TouchableOpacity
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setInviteModalOpen(true);
+          }}
+          style={[styles.inviteBtn, { backgroundColor: colors.card, borderColor: colors.primary + "66" }]}
+        >
+          <Feather name="user-plus" size={16} color={colors.primary} />
+          <Text style={[styles.inviteBtnText, { color: colors.primary }]}>Send Pact Invite</Text>
+        </TouchableOpacity>
       </ScrollView>
 
       <View style={styles.footer}>
@@ -126,6 +171,51 @@ export default function CreateStep1() {
           </LinearGradient>
         </TouchableOpacity>
       </View>
+
+      <Modal visible={inviteModalOpen} transparent animationType="slide" onRequestClose={() => setInviteModalOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setInviteModalOpen(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={() => {}}>
+            <View style={styles.inviteModalHeader}>
+              <View style={[styles.inviteModalIcon, { backgroundColor: colors.primary + "20" }]}>
+                <Feather name="user-plus" size={20} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>Send Pact Invite</Text>
+                <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>Invite someone by username.</Text>
+              </View>
+            </View>
+            <View style={[styles.inviteFieldGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <View style={styles.inviteFieldRow}>
+                <Feather name="at-sign" size={14} color={colors.mutedForeground} />
+                <TextInput value={inviteToName} onChangeText={setInviteToName} placeholder="Username" placeholderTextColor={colors.mutedForeground} autoCapitalize="none" style={[styles.inviteInput, { color: colors.text }]} />
+              </View>
+              <View style={[styles.inviteFieldDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.inviteFieldRow}>
+                <Feather name="zap" size={14} color={colors.mutedForeground} />
+                <TextInput value={inviteHabit} onChangeText={setInviteHabit} placeholder="Habit (e.g. Morning run)" placeholderTextColor={colors.mutedForeground} style={[styles.inviteInput, { color: colors.text }]} />
+              </View>
+            </View>
+            <View style={styles.inviteRow}>
+              <View style={[styles.inviteHalfField, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.inviteFieldLabel, { color: colors.mutedForeground }]}>MON / day</Text>
+                <TextInput value={inviteStake} onChangeText={setInviteStake} keyboardType="decimal-pad" placeholder="1" placeholderTextColor={colors.mutedForeground} style={[styles.inviteHalfInput, { color: colors.text }]} />
+              </View>
+              <View style={[styles.inviteHalfField, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.inviteFieldLabel, { color: colors.mutedForeground }]}>Days</Text>
+                <TextInput value={inviteDuration} onChangeText={setInviteDuration} keyboardType="number-pad" placeholder="30" placeholderTextColor={colors.mutedForeground} style={[styles.inviteHalfInput, { color: colors.text }]} />
+              </View>
+            </View>
+            <View style={styles.modalActions}>
+              <TouchableOpacity onPress={onSendInvite} disabled={inviteSending} style={[styles.modalBtn, { backgroundColor: colors.primary, opacity: inviteSending ? 0.6 : 1 }]}>
+                <Text style={styles.modalBtnText}>{inviteSending ? "Sending…" : "Send Invite"}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setInviteModalOpen(false)} style={[styles.modalBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -176,6 +266,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   appliedNoteText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium" },
+  inviteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, marginTop: 16, paddingVertical: 14, borderRadius: 16, borderWidth: 1 },
+  inviteBtnText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.55)", justifyContent: "flex-end" },
+  modalCard: { borderTopLeftRadius: 24, borderTopRightRadius: 24, borderWidth: 1, padding: 18, gap: 14 },
+  inviteModalHeader: { flexDirection: "row", alignItems: "center", gap: 12 },
+  inviteModalIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  modalSub: { fontSize: 12, fontFamily: "Inter_400Regular", marginTop: 3 },
+  inviteFieldGroup: { borderWidth: 1, borderRadius: 18, overflow: "hidden" },
+  inviteFieldRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 12 },
+  inviteInput: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
+  inviteFieldDivider: { height: 1 },
+  inviteRow: { flexDirection: "row", gap: 10 },
+  inviteHalfField: { flex: 1, borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, gap: 6 },
+  inviteFieldLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
+  inviteHalfInput: { fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  modalActions: { flexDirection: "row", gap: 10 },
+  modalBtn: { flex: 1, borderRadius: 14, paddingVertical: 13, alignItems: "center", borderWidth: 1 },
+  modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_700Bold" },
   footer: { padding: 20, paddingBottom: 40 },
   btnWrapper: { width: "100%" },
   btn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },
