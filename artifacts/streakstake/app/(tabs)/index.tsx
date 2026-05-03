@@ -27,9 +27,6 @@ import { getSuddenDeath, isCheckedInToday, generateCoachingMessage } from "@/lib
 import { useDailyTick } from "@/hooks/useDailyTick";
 import { TxHashLink } from "@/components/TxHashLink";
 
-const MONAD_EXPLORER = "https://testnet.monadexplorer.com";
-const MONAD_FAUCET = "https://faucet.monad.xyz";
-
 export default function HomeScreen() {
   const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
   const pacts = allPacts.filter((p) => p.status !== "archived");
@@ -62,7 +59,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}> 
       {pendingWin && (
         <WinBanner
           partnerName={pendingWin.partnerName}
@@ -97,9 +94,7 @@ export default function HomeScreen() {
               <Text style={[styles.logoSub, { color: colors.mutedForeground }]}>Money &gt; Streaks</Text>
             </View>
           </View>
-          <Text style={[styles.usernameGreet, { color: colors.mutedForeground }]}>
-            {wallet.username}
-          </Text>
+          <Text style={[styles.usernameGreet, { color: colors.mutedForeground }]}> {wallet.username} </Text>
         </View>
 
         <View style={styles.coachingRow}>
@@ -107,58 +102,6 @@ export default function HomeScreen() {
           <Text style={[styles.coachingText, { color: colors.mutedForeground }]} numberOfLines={2}>
             {coachingMsg}
           </Text>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Monad Native</Text>
-          <View style={styles.monadGrid}>
-            <TouchableOpacity
-              style={[styles.monadCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => openUrl(`${MONAD_EXPLORER}/address/${wallet.address}`)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.monadIcon, { backgroundColor: colors.primary + "22" }]}>
-                <Feather name="compass" size={18} color={colors.primary} />
-              </View>
-              <Text style={[styles.monadCardTitle, { color: colors.text }]}>Explorer</Text>
-              <Text style={[styles.monadCardSub, { color: colors.mutedForeground }]}>View wallet on Monad Testnet</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.monadCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-              onPress={() => openUrl(MONAD_FAUCET)}
-              activeOpacity={0.8}
-            >
-              <View style={[styles.monadIcon, { backgroundColor: colors.accent + "22" }]}>
-                <Feather name="droplet" size={18} color={colors.accent} />
-              </View>
-              <Text style={[styles.monadCardTitle, { color: colors.text }]}>Faucet</Text>
-              <Text style={[styles.monadCardSub, { color: colors.mutedForeground }]}>Top up test MON fast</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Network Status</Text>
-          <View style={styles.networkRow}>
-            <View style={[styles.networkCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.statusDot, { backgroundColor: "#22C55E" }]} />
-              <Text style={[styles.networkValue, { color: colors.text }]}>Monad Testnet</Text>
-              <Text style={[styles.networkSub, { color: colors.mutedForeground }]}>Live and ready</Text>
-            </View>
-            <View style={[styles.networkCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <View style={[styles.statusDot, { backgroundColor: colors.primary }]} />
-              <Text style={[styles.networkValue, { color: colors.text }]}>{wallet.balance.toFixed(2)} MON</Text>
-              <Text style={[styles.networkSub, { color: colors.mutedForeground }]}>Wallet balance</Text>
-            </View>
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>On-chain proof</Text>
-          <View style={[styles.proofCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-            <Ionicons name="flash" size={18} color={colors.primary} />
-            <Text style={[styles.proofText, { color: colors.text }]}>Every check-in and miss is recorded with a tx hash.</Text>
-          </View>
         </View>
 
         <View style={styles.section}>
@@ -193,7 +136,7 @@ export default function HomeScreen() {
                       <Text style={[styles.heroSdText, { color: colors.primary }]}>ALL CLEAR FOR TODAY</Text>
                     </View>
                     <Ionicons name="flame" size={32} color={colors.primary} style={{ marginBottom: 8 }} />
-                    <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
+                    <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}> 
                       {pacts.length === 1
                         ? "Streak protected. Next check-in unlocks at midnight."
                         : `${pacts.length}/${pacts.length} done. Next check-ins unlock at midnight.`}
@@ -218,7 +161,7 @@ export default function HomeScreen() {
                       <Text style={[styles.heroSdText, { color: colors.destructive }]}>SUDDEN DEATH · {heroSD.daysLeft}d LEFT</Text>
                     </View>
                   )}
-                  <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
+                  <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}> 
                     {heroSD
                       ? `Don't blink. ${heroPact.habit} costs ${heroSD.yourStake.toFixed(2)} MON if you miss.`
                       : pendingPacts.length === 1
@@ -272,7 +215,7 @@ export default function HomeScreen() {
 
         {pacts.length > 0 && (
           <View style={styles.section}>
-            <View style={[styles.sectionRow, { marginBottom: 0 }]}>
+            <View style={[styles.sectionRow, { marginBottom: 0 }]}> 
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Active Pacts</Text>
               {archivedCount > 0 && (
                 <TouchableOpacity onPress={() => router.push("/(tabs)/history")} activeOpacity={0.7}>
@@ -297,12 +240,12 @@ export default function HomeScreen() {
                       ]}
                     >
                       {cardSd.active ? (
-                        <View style={[styles.pactSdTag, { backgroundColor: colors.destructive + "22" }]}>
+                        <View style={[styles.pactSdTag, { backgroundColor: colors.destructive + "22" }]}> 
                           <View style={[styles.pactSdDot, { backgroundColor: colors.destructive }]} />
                           <Text style={[styles.pactSdText, { color: colors.destructive }]}>SUDDEN DEATH</Text>
                         </View>
                       ) : doneToday ? (
-                        <View style={[styles.pactSdTag, { backgroundColor: colors.primary + "22" }]}>
+                        <View style={[styles.pactSdTag, { backgroundColor: colors.primary + "22" }]}> 
                           <Feather name="check" size={11} color={colors.primary} />
                           <Text style={[styles.pactSdText, { color: colors.primary }]}>DONE TODAY</Text>
                         </View>
@@ -310,10 +253,10 @@ export default function HomeScreen() {
                       <Text style={[styles.pactHabit, { color: colors.text }]}>{pact.habit}</Text>
                       <Text style={[styles.pactPartner, { color: colors.mutedForeground }]}>w/ {pact.partnerName}</Text>
                       <View style={styles.pactFooter}>
-                        <Text style={[styles.pactStreak, { color: cardSd.active ? colors.destructive : colors.accent }]}>
+                        <Text style={[styles.pactStreak, { color: cardSd.active ? colors.destructive : colors.accent }]}> 
                           Day {pact.currentDay} of {pact.durationDays}
                         </Text>
-                        <Text style={[styles.pactStake, { color: colors.text }]}>
+                        <Text style={[styles.pactStake, { color: colors.text }]}> 
                           {cardSd.active ? `${cardSd.yourStake.toFixed(2)} 2x` : `${pact.stakePerDay} MON/day`}
                         </Text>
                       </View>
@@ -375,7 +318,7 @@ function ToolCard({
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
       <View style={[styles.toolCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={[styles.toolIcon, { backgroundColor: colors.primary + "22" }]}>
+        <View style={[styles.toolIcon, { backgroundColor: colors.primary + "22" }]}> 
           <Feather name={icon as any} size={22} color={colors.primary} />
         </View>
         <Text style={[styles.toolLabel, { color: colors.text }]}>{label}</Text>
@@ -493,20 +436,6 @@ const styles = StyleSheet.create({
   toolIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   toolLabel: { fontSize: 16, fontFamily: "Inter_700Bold" },
   toolSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
-  monadGrid: { flexDirection: "row", gap: 12, paddingHorizontal: 20 },
-  monadCard: { flex: 1, padding: 16, borderRadius: 18, borderWidth: 1, gap: 10 },
-  monadIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  monadCardTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  monadCardSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 16 },
-  networkRow: { flexDirection: "row", gap: 12, paddingHorizontal: 20 },
-  networkCard: { flex: 1, padding: 16, borderRadius: 18, borderWidth: 1, gap: 8 },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  networkValue: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  networkSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
-  proofCard: { marginHorizontal: 20, padding: 16, borderRadius: 18, borderWidth: 1, flexDirection: "row", gap: 10, alignItems: "center" },
-  proofText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
-  sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", paddingHorizontal: 20 },
   pactsScroll: { paddingHorizontal: 20, gap: 12 },
   pactCard: { width: 220, padding: 16, borderRadius: 18, borderWidth: 1, gap: 10 },
   pactSdTag: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
@@ -526,4 +455,6 @@ const styles = StyleSheet.create({
   activityDot: { fontSize: 12 },
   activityAmount: { fontSize: 13, fontFamily: "Inter_700Bold" },
   archiveLink: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", paddingHorizontal: 20 },
+  sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
 });
