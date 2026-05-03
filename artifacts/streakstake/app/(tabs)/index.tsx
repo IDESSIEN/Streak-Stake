@@ -112,6 +112,23 @@ export default function HomeScreen() {
     return () => { mounted = false; clearInterval(id); };
   }, []);
 
+  if (!wallet) {
+    return <View style={[styles.container, { backgroundColor: colors.background }]} />;
+  }
+
+  const pendingPacts = pacts.filter((p) => !isCheckedInToday(p));
+  const heroPact = pendingPacts.find((p) => getSuddenDeath(p).active) ?? pendingPacts[0];
+  const heroDays = heroPact?.currentDay ?? 0;
+  const streak = getStreakIntensity(heroDays);
+  const millisLeft = getMillisUntilMidnight();
+  const hoursLeft = Math.max(0, millisLeft / 3600_000);
+  const risk = getCountdownRisk(hoursLeft);
+  const countdown = `${String(Math.floor(hoursLeft)).padStart(2, "0")}h ${String(Math.max(0, Math.floor((millisLeft % 3_600_000) / 60_000))).padStart(2, "0")}m`;
+  const totalStaked = pacts.reduce((s, p) => s + p.stakePerDay * p.durationDays, 0);
+  const unreadCount = notifications.filter((n) => !n.read).length;
+  const pendingInviteCount = notifications.filter((n) => n.type === "invite" && invites.find((i) => i.id === n.inviteId)?.status === "pending").length;
+  const totalBadge = unreadCount;
+
   React.useEffect(() => {
     if (pendingInviteCount > 0) {
       invitePulse.value = withRepeat(
@@ -130,23 +147,6 @@ export default function HomeScreen() {
   const inviteBadgeStyle = useAnimatedStyle(() => ({
     transform: [{ scale: invitePulse.value }],
   }));
-
-  if (!wallet) {
-    return <View style={[styles.container, { backgroundColor: colors.background }]} />;
-  }
-
-  const pendingPacts = pacts.filter((p) => !isCheckedInToday(p));
-  const heroPact = pendingPacts.find((p) => getSuddenDeath(p).active) ?? pendingPacts[0];
-  const heroDays = heroPact?.currentDay ?? 0;
-  const streak = getStreakIntensity(heroDays);
-  const millisLeft = getMillisUntilMidnight();
-  const hoursLeft = Math.max(0, millisLeft / 3600_000);
-  const risk = getCountdownRisk(hoursLeft);
-  const countdown = `${String(Math.floor(hoursLeft)).padStart(2, "0")}h ${String(Math.max(0, Math.floor((millisLeft % 3_600_000) / 60_000))).padStart(2, "0")}m`;
-  const totalStaked = pacts.reduce((s, p) => s + p.stakePerDay * p.durationDays, 0);
-  const unreadCount = notifications.filter((n) => !n.read).length;
-  const pendingInviteCount = notifications.filter((n) => n.type === "invite" && invites.find((i) => i.id === n.inviteId)?.status === "pending").length;
-  const totalBadge = unreadCount;
 
   const coachingMsg = React.useMemo(
     () => generateCoachingMessage(pacts, activity, wallet?.balance ?? 0),
