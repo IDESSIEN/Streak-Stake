@@ -1,8 +1,13 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "Kyl0tPITzjLykgJONrMgQ"
 uri = "file://artifacts/streakstake/assets/images/icon.png"
 type = "image"
 title = "generated_image"
+
+[[outputs]]
+id = "2kxVgT-6Vw_X-8Rscr-E3"
+uri = "file://StreakStake_App_Description.pdf"
+type = "pdf"
+title = "StreakStake — Comprehensive App Description"
