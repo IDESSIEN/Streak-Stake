@@ -11,6 +11,7 @@ type PactsContextType = {
   activity: ActivityEvent[];
   leaderboard: LeaderboardEntry[];
   hasSeenOnboarding: boolean;
+  themeMode: "Light" | "Dark";
   completeOnboarding: () => Promise<void>;
   createPact: (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">) => Promise<string>;
   checkIn: (pactId: string) => Promise<void>;
@@ -29,6 +30,7 @@ type PactsContextType = {
   dismissPendingWin: () => void;
   pendingMilestone: MilestoneEvent | null;
   dismissPendingMilestone: () => void;
+  setThemeMode: (mode: "Light" | "Dark") => Promise<void>;
 };
 
 export type PartnerMissEvent = {
@@ -63,6 +65,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const [pendingWin, setPendingWin] = useState<PartnerMissEvent | null>(null);
   const [pendingMilestone, setPendingMilestone] = useState<MilestoneEvent | null>(null);
   const [lastTickAt, setLastTickAt] = useState<number>(0);
+  const [themeMode, setThemeModeState] = useState<"Light" | "Dark">("Dark");
 
   useEffect(() => { loadData(); }, []);
   useEffect(() => {
@@ -94,6 +97,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         setActivity(data.activity || []);
         setLeaderboard(data.leaderboard || []);
         setHasSeenOnboarding(data.hasSeenOnboarding || false);
+        setThemeModeState(data.themeMode === "Light" ? "Light" : "Dark");
       }
     } finally {
       setIsLoading(false);
@@ -119,7 +123,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setActivity(demoActivity);
     setLeaderboard(demoLeaderboard);
     setHasSeenOnboarding(true);
-    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, hasSeenOnboarding: true });
+    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, hasSeenOnboarding: true, themeMode });
   };
 
   const createPact = async (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">): Promise<string> => {
@@ -129,7 +133,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const newActivities = [newActivity, ...activity];
     setPacts(newPacts);
     setActivity(newActivities);
-    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding, themeMode });
     return newPact.id;
   };
 
@@ -156,7 +160,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updatedActivity = [...newActivities, ...activity];
     setPacts(newPacts);
     setActivity(updatedActivity);
-    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding, themeMode });
   };
 
   const simulateTick = async (): Promise<PartnerMissEvent[]> => {
@@ -183,7 +187,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setPacts(updatedPacts);
     setActivity(updatedActivity);
     setPendingWin(wins[0]);
-    await saveData({ wallet: updatedWallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet: updatedWallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding, themeMode });
     return wins;
   };
 
@@ -198,7 +202,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updatedActivity = [newActivity, ...activity];
     setPacts(updatedPacts);
     setActivity(updatedActivity);
-    await saveData({ wallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding, themeMode });
     return newBond;
   };
 
@@ -212,7 +216,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updated: Wallet = { ...wallet, ...cleaned };
     setWallet(updated);
     await storeWalletMetadata(updated.address, { username: updated.username });
-    await saveData({ wallet: updated, pacts, activity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet: updated, pacts, activity, leaderboard, hasSeenOnboarding, themeMode });
   };
 
   const deposit = async (amount: number) => {
@@ -223,7 +227,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const newActivity = [newEvent, ...activity];
     setWallet(updated);
     setActivity(newActivity);
-    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding, themeMode });
   };
 
   const withdraw = async (amount: number, receiverAddress: string): Promise<boolean> => {
@@ -235,7 +239,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const newActivity = [newEvent, ...activity];
     setWallet(updated);
     setActivity(newActivity);
-    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding, themeMode });
     return true;
   };
 
@@ -254,7 +258,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const archivePact = async (pactId: string) => {
     const updatedPacts = pacts.map((p) => p.id === pactId ? { ...p, status: "archived" as const } : p);
     setPacts(updatedPacts);
-    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, hasSeenOnboarding });
+    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, hasSeenOnboarding, themeMode });
   };
 
   const resetAll = async () => {
@@ -277,12 +281,17 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setLeaderboard([]);
     setHasSeenOnboarding(true);
     await storeWalletMetadata(address, { username: restoredWallet.username });
-    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], hasSeenOnboarding: true });
+    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], hasSeenOnboarding: true, themeMode });
     return "ok";
   };
 
+  const setThemeMode = async (mode: "Light" | "Dark") => {
+    setThemeModeState(mode);
+    await saveData({ wallet, pacts, activity, leaderboard, hasSeenOnboarding, themeMode: mode });
+  };
+
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, acceptInvite, rejectInvite, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, themeMode, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, acceptInvite, rejectInvite, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone, setThemeMode }}>
       {children}
     </PactsContext.Provider>
   );

@@ -6,61 +6,45 @@
 
 const colors = {
   light: {
-    text: "#ffffff",
-    tint: "#836EF9",
-
-    background: "#080808",
-    foreground: "#ffffff",
-
-    card: "#121214",
-    cardForeground: "#ffffff",
-
-    primary: "#836EF9",
-    primaryForeground: "#ffffff",
-
-    secondary: "#1a1a1f",
-    secondaryForeground: "#e5e5ea",
-
-    muted: "#1a1a1f",
-    mutedForeground: "#8e8e93",
-
-    accent: "#FF6B35",
-    accentForeground: "#ffffff",
-
+    text: "#F5EEFF",
+    tint: "#A855F7",
+    background: "#0B0612",
+    foreground: "#F5EEFF",
+    card: "#140D22",
+    cardForeground: "#F5EEFF",
+    primary: "#A855F7",
+    primaryForeground: "#FFFFFF",
+    secondary: "#1C102E",
+    secondaryForeground: "#F3E8FF",
+    muted: "#120A1E",
+    mutedForeground: "#C4B5FD",
+    accent: "#FF7A18",
+    accentForeground: "#FFFFFF",
     destructive: "#FF3B30",
-    destructiveForeground: "#ffffff",
-
-    border: "#1f1f24",
-    input: "#1a1a1f",
+    destructiveForeground: "#FFFFFF",
+    border: "#2A1740",
+    input: "#1C102E",
   },
 
   dark: {
-    text: "#ffffff",
-    tint: "#836EF9",
-
-    background: "#080808",
-    foreground: "#ffffff",
-
-    card: "#121214",
-    cardForeground: "#ffffff",
-
-    primary: "#836EF9",
-    primaryForeground: "#ffffff",
-
-    secondary: "#1a1a1f",
-    secondaryForeground: "#e5e5ea",
-
-    muted: "#1a1a1f",
-    mutedForeground: "#8e8e93",
-
-    accent: "#FF6B35",
-    accentForeground: "#ffffff",
-
-    destructive: "#FF3B30",
-    destructiveForeground: "#ffffff",
-
-    border: "#1f1f24",
-    input: "#1a1a1f",
+    text: "#FFFFFF",
+    tint: "#B86CFF",
+    background: "#05030A",
+    foreground: "#FFFFFF",
+    card: "#100816",
+    cardForeground: "#FFFFFF",
+    primary: "#B86CFF",
+    primaryForeground: "#FFFFFF",
+    secondary: "#1A1024",
+    secondaryForeground: "#F7E8FF",
+    muted: "#110A1B",
+    mutedForeground: "#B4A7D6",
+    accent: "#FF8A1F",
+    accentForeground: "#FFFFFF",
+    destructive: "#FF4D4D",
+    destructiveForeground: "#FFFFFF",
+    border: "#2B1943",
+    input: "#1A1024",
   },
 
   radius: 16,

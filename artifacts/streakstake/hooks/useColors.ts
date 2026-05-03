@@ -1,6 +1,7 @@
 import { useColorScheme } from "react-native";
 
 import colors from "@/constants/colors";
+import { usePacts } from "@/lib/PactsContext";
 
 /**
  * Returns the design tokens for the current color scheme.
@@ -16,9 +17,8 @@ import colors from "@/constants/colors";
  */
 export function useColors() {
   const scheme = useColorScheme();
-  const palette =
-    scheme === "dark" && "dark" in colors
-      ? (colors as Record<string, typeof colors.light>).dark
-      : colors.light;
+  const { themeMode } = usePacts();
+  const activeScheme = themeMode === "Light" ? "light" : themeMode === "Dark" ? "dark" : scheme;
+  const palette = activeScheme === "dark" && "dark" in colors ? (colors as Record<string, typeof colors.light>).dark : colors.light;
   return { ...palette, radius: colors.radius };
 }

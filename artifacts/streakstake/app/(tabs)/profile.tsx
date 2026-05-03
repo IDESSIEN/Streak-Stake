@@ -13,7 +13,7 @@ const DEFAULT_HANDLE = "@sophiagoals";
 const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80";
 
 export default function ProfileScreen() {
-  const { wallet, pacts, activity, updateWallet, deposit, withdraw } = usePacts();
+  const { wallet, pacts, activity, updateWallet, deposit, withdraw, themeMode, setThemeMode } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [username, setUsername] = React.useState("sophiagoals");
@@ -27,7 +27,6 @@ export default function ProfileScreen() {
   const [withdrawSheetOpen, setWithdrawSheetOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [checkInTime, setCheckInTime] = React.useState("09:00 UTC");
-  const [themeMode, setThemeMode] = React.useState<"Light" | "Dark">("Dark");
   React.useEffect(() => {
     setUsername(wallet?.username ?? "sophiagoals");
     setAvatarUri(wallet?.avatarUri ?? DEFAULT_AVATAR);
