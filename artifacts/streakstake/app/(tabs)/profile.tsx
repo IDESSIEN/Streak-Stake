@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   heroOverlay: { position: "absolute", left: 16, right: 16, bottom: 16, backgroundColor: "rgba(8,8,8,0.72)", borderRadius: 18, padding: 14 },
   heroTitle: { color: "#fff", fontSize: 24, fontFamily: "Inter_800ExtraBold" },
   heroSub: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginTop: 4, fontFamily: "Inter_500Medium" },
-  actionRow: { flexDirection: "row", gap: 12, marginBottom: 12 },
+  actionRow: { flexDirection: "row", gap: 12, marginBottom: 18 },
   gradientBtn: { flex: 1, borderRadius: 18, paddingVertical: 16, alignItems: "center" },
   gradientBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_800ExtraBold" },
   shareStatsBtn: { borderWidth: 1, borderRadius: 18, paddingVertical: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginBottom: 18 },
