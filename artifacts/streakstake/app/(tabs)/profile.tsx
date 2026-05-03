@@ -28,11 +28,6 @@ export default function ProfileScreen() {
   const [saving, setSaving] = React.useState(false);
   const [checkInTime, setCheckInTime] = React.useState("09:00 UTC");
   const [themeMode, setThemeMode] = React.useState<"Light" | "Dark">("Dark");
-  const [demoCompleted, setDemoCompleted] = React.useState(12);
-  const [demoStreak, setDemoStreak] = React.useState(87);
-  const [demoNetMon, setDemoNetMon] = React.useState(124);
-  const [demoWinRate, setDemoWinRate] = React.useState(82);
-
   React.useEffect(() => {
     setUsername(wallet?.username ?? "sophiagoals");
     setAvatarUri(wallet?.avatarUri ?? DEFAULT_AVATAR);
@@ -42,6 +37,15 @@ export default function ProfileScreen() {
 
   const walletAddress = wallet.address;
   const balanceText = "5,247 MON";
+  const stats = React.useMemo(() => {
+    const completed = activity.filter((item) => item.type === "check_in").length;
+    const netMon = activity.reduce((sum, item) => sum + (item.amount ?? 0), 0);
+    const streak = pacts.reduce((max, pact) => Math.max(max, pact.currentDay || 0), 0);
+    const wins = activity.filter((item) => item.type === "partner_missed").length;
+    const checked = activity.filter((item) => item.type === "check_in").length;
+    const winRate = checked > 0 ? Math.round((wins / checked) * 100) : 0;
+    return { completed, streak, netMon, winRate };
+  }, [activity, pacts]);
   const recentPacts = [
     { id: "1", title: "Morning Run Streak 🔥", sub: "01.3 de mpm", icon: "flame" as const },
     { id: "2", title: "No Sugar Challenge ✨", sub: "01.5 de mpm", icon: "check-circle" as const },
@@ -86,15 +90,7 @@ export default function ProfileScreen() {
 
   const onShareStats = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await Share.share({ message: `${DEFAULT_HANDLE} • ${demoStreak} day streak • ${balanceText} • ${demoCompleted} completed` });
-  };
-
-  const onDemoAdjust = (field: "completed" | "streak" | "net" | "win") => {
-    Haptics.selectionAsync();
-    if (field === "completed") setDemoCompleted((v) => v + 1);
-    if (field === "streak") setDemoStreak((v) => v + 1);
-    if (field === "net") setDemoNetMon((v) => v + 5);
-    if (field === "win") setDemoWinRate((v) => Math.min(99, v + 1));
+    await Share.share({ message: `${DEFAULT_HANDLE} • ${stats.streak} day streak • ${balanceText} • ${stats.completed} completed` });
   };
 
   return (
@@ -163,10 +159,10 @@ export default function ProfileScreen() {
         <View style={styles.topSpacer} />
 
         <View style={styles.statsGrid}>
-          <StatCard label="Completed" value={demoCompleted.toString()} accent={colors.primary} onPress={() => onDemoAdjust("completed")} />
-          <StatCard label="Total Streak" value={`${demoStreak}`} accent={colors.accent} icon="🔥" onPress={() => onDemoAdjust("streak")} />
-          <StatCard label="Net MON" value={`+${demoNetMon}`} accent={colors.primary} onPress={() => onDemoAdjust("net")} />
-          <StatCard label="Win Rate" value={`${demoWinRate}%`} accent={colors.accent} icon="🏆" onPress={() => onDemoAdjust("win")} />
+          <StatCard label="Completed" value={stats.completed.toString()} accent={colors.primary} />
+          <StatCard label="Total Streak" value={`${stats.streak}`} accent={colors.accent} icon="🔥" />
+          <StatCard label="Net MON" value={`+${stats.netMon}`} accent={colors.primary} />
+          <StatCard label="Win Rate" value={`${stats.winRate}%`} accent={colors.accent} icon="🏆" />
         </View>
 
         <View style={styles.actionRow}>
