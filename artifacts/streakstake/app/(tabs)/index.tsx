@@ -24,7 +24,7 @@ import Animated, {
   withTiming,
   runOnJS,
 } from "react-native-reanimated";
-import { getSuddenDeath, isCheckedInToday, generateCoachingMessage } from "@/lib/pactEngine";
+import { getCountdownRisk, getMillisUntilMidnight, getSuddenDeath, getStreakIntensity, isCheckedInToday, generateCoachingMessage } from "@/lib/pactEngine";
 import { useDailyTick } from "@/hooks/useDailyTick";
 import { TxHashLink } from "@/components/TxHashLink";
 import { getNotificationInbox, markNotificationInboxRead, NotificationItem } from "@/hooks/useReminderNotification";
@@ -54,6 +54,11 @@ export default function HomeScreen() {
   );
   const unreadCount = notifications.filter((item) => !item.read).length;
   const friendlyActivity = React.useMemo(() => activity.slice(0, 4), [activity]);
+  const [nowTick, setNowTick] = React.useState(Date.now());
+  React.useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
 
   React.useEffect(() => {
     let mounted = true;
@@ -77,9 +82,28 @@ export default function HomeScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await Linking.openURL(url);
   };
+  const pendingPacts = pacts.filter((p) => !isCheckedInToday(p));
+  const heroPact = pendingPacts.find((p) => getSuddenDeath(p).active) ?? pendingPacts[0];
+  const heroDays = heroPact?.currentDay ?? 0;
+  const streak = getStreakIntensity(heroDays);
+  const millisLeft = getMillisUntilMidnight();
+  const hoursLeft = Math.max(0, millisLeft / 3600000);
+  const risk = getCountdownRisk(hoursLeft);
+  const countdown = `${String(Math.max(0, Math.floor(millisLeft / 3600000))).padStart(2, "0")}h ${String(Math.max(0, Math.floor((millisLeft % 3600000) / 60000))).padStart(2, "0")}m`;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}> 
+      {heroPact && (
+        <View style={[styles.dangerBanner, { backgroundColor: risk.tone === "danger" ? colors.destructive + "18" : colors.accent + "18", borderColor: risk.tone === "danger" ? colors.destructive + "44" : colors.accent + "44" }]}>
+          <View style={[styles.dangerDot, { backgroundColor: risk.tone === "danger" ? colors.destructive : colors.accent }]} />
+          <Text style={[styles.dangerText, { color: colors.text }]}>
+            {risk.label} window closes in {countdown} · Day {heroDays} streak alive
+          </Text>
+          <TouchableOpacity onPress={() => router.push(`/check-in/${heroPact.id}`)} style={[styles.dangerCta, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.dangerCtaText, { color: colors.text }]}>Stake now</Text>
+          </TouchableOpacity>
+        </View>
+      )}
       {pendingWin && (
         <WinBanner
           partnerName={pendingWin.partnerName}
@@ -179,9 +203,7 @@ export default function HomeScreen() {
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Today</Text>
           {pacts.length > 0 ? (
             (() => {
-              const pendingPacts = pacts.filter((p) => !isCheckedInToday(p));
               const sdPact = pendingPacts.find((p) => getSuddenDeath(p).active);
-              const heroPact = sdPact ?? pendingPacts[0];
               const heroSD = sdPact ? getSuddenDeath(sdPact) : null;
               if (!heroPact) {
                 return (
@@ -226,6 +248,12 @@ export default function HomeScreen() {
                     },
                   ]}
                 >
+                    <View style={styles.flameWrap}>
+                      <View style={[styles.flameRing, { borderColor: colors.primary + "55" }]}>
+                        <Text style={[styles.flameCount, { color: colors.text }]}>{heroDays}</Text>
+                        <Text style={[styles.flameLabel, { color: colors.mutedForeground }]}>{streak.label}</Text>
+                      </View>
+                    </View>
                   {heroSD && (
                     <View style={[styles.heroSdPill, { backgroundColor: colors.destructive + "22" }]}>
                       <View style={[styles.heroSdDot, { backgroundColor: colors.destructive }]} />
@@ -545,6 +573,15 @@ const styles = StyleSheet.create({
   heroSdPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, marginBottom: 14 },
   heroSdDot: { width: 6, height: 6, borderRadius: 3 },
   heroSdText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  flameWrap: { marginBottom: 14 },
+  flameRing: { width: 132, height: 132, borderRadius: 66, borderWidth: 2, alignItems: "center", justifyContent: "center" },
+  flameCount: { fontSize: 34, fontFamily: "Inter_800ExtraBold", lineHeight: 38 },
+  flameLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", letterSpacing: 1, marginTop: 2 },
+  dangerBanner: { marginHorizontal: 20, marginBottom: 14, padding: 12, borderRadius: 18, borderWidth: 1, flexDirection: "row", alignItems: "center", gap: 10 },
+  dangerDot: { width: 8, height: 8, borderRadius: 4 },
+  dangerText: { flex: 1, fontSize: 12, fontFamily: "Inter_600SemiBold", lineHeight: 17 },
+  dangerCta: { borderWidth: 1, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  dangerCtaText: { fontSize: 12, fontFamily: "Inter_700Bold" },
   toolsScroll: { paddingHorizontal: 20, gap: 14 },
   toolCard: { width: 160, padding: 18, borderRadius: 18, borderWidth: 1, gap: 10 },
   toolIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },

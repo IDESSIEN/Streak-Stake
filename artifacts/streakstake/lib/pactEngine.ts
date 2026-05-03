@@ -112,7 +112,7 @@ export function isCheckedInToday(pact: Pact): boolean {
 
 export function getMillisUntilMidnight(): number {
   const now = new Date();
-  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 5);
+  const midnight = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0));
   return midnight.getTime() - now.getTime();
 }
 
@@ -201,4 +201,18 @@ export function generateCoachingMessage(
   }
 
   return `Day ${best.currentDay} of ${best.durationDays}. ${pendingToday.length} check-in${pendingToday.length === 1 ? "" : "s"} remaining today.`;
+}
+
+export function getStreakIntensity(streakDays: number) {
+  if (streakDays >= 52) return { scale: 1.7, label: "Inferno" as const };
+  if (streakDays >= 26) return { scale: 1.45, label: "Blaze" as const };
+  if (streakDays >= 12) return { scale: 1.2, label: "Flame" as const };
+  if (streakDays >= 7) return { scale: 1.05, label: "Spark" as const };
+  return { scale: 0.9, label: "Ember" as const };
+}
+
+export function getCountdownRisk(hoursLeft: number) {
+  if (hoursLeft <= 6) return { tone: "danger" as const, label: "Critical" as const };
+  if (hoursLeft <= 24) return { tone: "warn" as const, label: "Watch" as const };
+  return { tone: "safe" as const, label: "Steady" as const };
 }
