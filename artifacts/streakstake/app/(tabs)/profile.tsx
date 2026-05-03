@@ -163,7 +163,7 @@ export default function ProfileScreen() {
             </View>
           )}
           {editingName && (
-            <View style={styles.nameEditor}>
+            <Pressable style={styles.nameEditor} onPress={() => setEditingName(false)}>
               <TextInput
                 value={username}
                 onChangeText={setUsername}
@@ -171,9 +171,12 @@ export default function ProfileScreen() {
                 placeholder="Username"
                 placeholderTextColor={colors.mutedForeground}
                 style={[styles.usernameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-                onSubmitEditing={() => setEditingName(false)}
+                onSubmitEditing={async () => {
+                  await onSave();
+                  setEditingName(false);
+                }}
               />
-            </View>
+            </Pressable>
           )}
         </View>
 
