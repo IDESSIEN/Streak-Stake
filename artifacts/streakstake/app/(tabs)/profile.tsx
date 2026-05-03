@@ -176,6 +176,15 @@ export default function ProfileScreen() {
                   setEditingName(false);
                 }}
               />
+              <TouchableOpacity
+                onPress={async () => {
+                  await onSave();
+                  setEditingName(false);
+                }}
+                style={[styles.usernameSaveBtn, { backgroundColor: "rgba(255,255,255,0.10)", borderColor: "rgba(255,255,255,0.14)" }]}
+              >
+                <Text style={[styles.usernameSaveText, { color: colors.text }]}>Save</Text>
+              </TouchableOpacity>
             </Pressable>
           )}
         </View>
@@ -422,6 +431,8 @@ const styles = StyleSheet.create({
   avatarInput: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_500Medium", marginBottom: 10 },
   miniAction: { borderWidth: 1, alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
   miniActionText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  usernameSaveBtn: { marginTop: 10, alignSelf: "flex-start", borderWidth: 1, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },
+  usernameSaveText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
   statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 },
   statCard: { width: "48.4%", borderWidth: 1, borderRadius: 20, padding: 14, minHeight: 96 },
   statValue: { fontSize: 18, fontFamily: "Inter_800ExtraBold" },
