@@ -79,26 +79,20 @@ function TxModal({ visible, mode, balance, onClose, onConfirm }: TxModalProps) {
   };
 
   const accentColor = isDeposit ? colors.primary : colors.accent;
-  const gradientColors: [string, string] = isDeposit
-    ? [colors.primary, "#6B4FE8"]
-    : [colors.accent, "#cc4400"];
+  const gradientColors: [string, string] = isDeposit ? [colors.primary, "#6B4FE8"] : [colors.accent, "#cc4400"];
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={handleClose}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <Pressable style={styles.overlay} onPress={handleClose}>
           <Pressable onPress={() => {}} style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-            <View style={[styles.sheetIconRow, { backgroundColor: accentColor + "20" }]}>
+            <View style={[styles.sheetIconRow, { backgroundColor: accentColor + "20" }]}> 
               <Feather name={isDeposit ? "arrow-down-circle" : "arrow-up-circle"} size={28} color={accentColor} />
             </View>
-
-            <Text style={[styles.sheetTitle, { color: colors.text }]}>
-              {isDeposit ? "Deposit MON" : "Withdraw MON"}
-            </Text>
+            <Text style={[styles.sheetTitle, { color: colors.text }]}>{isDeposit ? "Deposit MON" : "Withdraw MON"}</Text>
             <Text style={[styles.sheetSub, { color: colors.mutedForeground }]}> 
               {isDeposit ? "Funds will appear in your staking balance immediately." : `Send to the receiver address below.`}
             </Text>
-
             <View style={[styles.amountBox, { backgroundColor: colors.background, borderColor: error ? colors.destructive : accentColor }]}> 
               <Text style={[styles.amountCurrency, { color: colors.mutedForeground }]}>MON</Text>
               <TextInput
@@ -112,7 +106,6 @@ function TxModal({ visible, mode, balance, onClose, onConfirm }: TxModalProps) {
                 autoFocus
               />
             </View>
-
             {!isDeposit && (
               <View style={[styles.receiverBox, { backgroundColor: colors.background, borderColor: receiver.trim().length ? colors.primary : colors.border }]}> 
                 <Feather name="send" size={16} color={receiver.trim().length ? colors.primary : colors.mutedForeground} />
@@ -128,11 +121,7 @@ function TxModal({ visible, mode, balance, onClose, onConfirm }: TxModalProps) {
                 />
               </View>
             )}
-
-            {error ? (
-              <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text>
-            ) : null}
-
+            {error ? <Text style={[styles.errorText, { color: colors.destructive }]}>{error}</Text> : null}
             <View style={styles.presets}>
               {PRESETS.map((v) => (
                 <TouchableOpacity
@@ -144,13 +133,11 @@ function TxModal({ visible, mode, balance, onClose, onConfirm }: TxModalProps) {
                 </TouchableOpacity>
               ))}
             </View>
-
             <TouchableOpacity onPress={handleConfirm} disabled={loading} activeOpacity={0.85}>
               <LinearGradient colors={gradientColors} style={styles.confirmBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}>
                 <Text style={styles.confirmText}>{loading ? "Processing..." : isDeposit ? "DEPOSIT" : "WITHDRAW"}</Text>
               </LinearGradient>
             </TouchableOpacity>
-
             <TouchableOpacity onPress={handleClose} style={styles.cancelBtn}>
               <Text style={[styles.cancelText, { color: colors.mutedForeground }]}>Cancel</Text>
             </TouchableOpacity>
@@ -327,8 +314,10 @@ export default function ProfileScreen() {
         <View style={styles.header}>
           <Text style={[styles.title, { color: colors.text }]}>Profile</Text>
         </View>
-
-        <View style={[styles.walletCard, { backgroundColor: colors.card, borderColor: colors.border }]}>...
+        <View style={[styles.walletCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+          <Text style={[styles.walletLabel, { color: colors.mutedForeground }]}>Wallet</Text>
+          <Text style={[styles.walletValue, { color: colors.text }]}>{shortenAddress(wallet.address)}</Text>
+        </View>
       </ScrollView>
 
       <WalletBackupModal
@@ -366,3 +355,30 @@ export default function ProfileScreen() {
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  header: { paddingHorizontal: 20, marginBottom: 12 },
+  title: { fontSize: 28, fontFamily: "Inter_700Bold" },
+  walletCard: { marginHorizontal: 20, borderWidth: 1, borderRadius: 18, padding: 16 },
+  walletLabel: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  walletValue: { fontSize: 16, fontFamily: "Inter_700Bold", marginTop: 6 },
+  overlay: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "center", padding: 20 },
+  sheet: { borderRadius: 24, borderWidth: 1, padding: 18 },
+  sheetIconRow: { width: 52, height: 52, borderRadius: 18, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  sheetTitle: { fontSize: 22, fontFamily: "Inter_700Bold" },
+  sheetSub: { fontSize: 13, fontFamily: "Inter_400Regular", marginTop: 6, marginBottom: 16 },
+  amountBox: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, height: 58 },
+  amountCurrency: { fontSize: 14, fontFamily: "Inter_700Bold", marginRight: 8 },
+  amountInput: { flex: 1, fontSize: 18, fontFamily: "Inter_600SemiBold" },
+  receiverBox: { flexDirection: "row", alignItems: "center", borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, height: 52, marginTop: 12, gap: 10 },
+  receiverInput: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
+  errorText: { marginTop: 10, fontSize: 13, fontFamily: "Inter_500Medium" },
+  presets: { flexDirection: "row", gap: 10, marginTop: 16, marginBottom: 16, flexWrap: "wrap" },
+  presetBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1 },
+  presetText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  confirmBtn: { height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center" },
+  confirmText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
+  cancelBtn: { alignItems: "center", marginTop: 14 },
+  cancelText: { fontSize: 14, fontFamily: "Inter_500Medium" },
+});
