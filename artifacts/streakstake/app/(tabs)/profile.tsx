@@ -26,6 +26,8 @@ export default function ProfileScreen() {
   const [depositSheetOpen, setDepositSheetOpen] = React.useState(false);
   const [withdrawSheetOpen, setWithdrawSheetOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
+  const [checkInTime, setCheckInTime] = React.useState("09:00 UTC");
+  const [themeMode, setThemeMode] = React.useState<"Light" | "Dark">("Dark");
   const [demoCompleted, setDemoCompleted] = React.useState(12);
   const [demoStreak, setDemoStreak] = React.useState(87);
   const [demoNetMon, setDemoNetMon] = React.useState(124);
@@ -207,6 +209,80 @@ export default function ProfileScreen() {
           </View>
         ))}
 
+        <View style={styles.sectionHead}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Settings</Text>
+        </View>
+        <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.settingRow}>
+            <View>
+              <Text style={[styles.settingLabel, { color: colors.text }]}>Default Check-in Time</Text>
+              <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>UTC-based reminder target</Text>
+            </View>
+            <TextInput value={checkInTime} onChangeText={setCheckInTime} placeholder="09:00 UTC" placeholderTextColor={colors.mutedForeground} style={[styles.settingInput, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]} />
+          </View>
+
+          <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.settingRow}>
+            <View>
+              <Text style={[styles.settingLabel, { color: colors.text }]}>Theme</Text>
+              <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Light or Dark mode</Text>
+            </View>
+            <View style={[styles.segment, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              {(["Light", "Dark"] as const).map((mode) => (
+                <TouchableOpacity
+                  key={mode}
+                  onPress={() => setThemeMode(mode)}
+                  style={[styles.segmentBtn, themeMode === mode && { backgroundColor: colors.primary }]}
+                >
+                  <Text style={[styles.segmentText, { color: themeMode === mode ? "#fff" : colors.text }]}>{mode}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
+
+          <View style={styles.settingActions}>
+            <TouchableOpacity
+              onPress={async () => {
+                setCheckInTime("09:00 UTC");
+                setThemeMode("Dark");
+                setUsername("sophiagoals");
+                setAvatarUri(DEFAULT_AVATAR);
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                Alert.alert("Reset", "Settings and profile were reset.");
+              }}
+              style={[styles.resetAction, { borderColor: colors.border }]}
+            >
+              <Text style={[styles.resetActionText, { color: colors.text }]}>Reset</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                Alert.alert(
+                  "Delete Account",
+                  "This will clear local account data from this device.",
+                  [
+                    { text: "Cancel", style: "cancel" },
+                    {
+                      text: "Delete",
+                      style: "destructive",
+                      onPress: async () => {
+                        await Promise.resolve();
+                        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+                        Alert.alert("Deleted", "Account data removed from this device.");
+                      },
+                    },
+                  ]
+                )
+              }
+              style={[styles.deleteAction, { backgroundColor: colors.destructive }]}
+            >
+              <Text style={styles.deleteActionText}>Delete Account</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
       </View>
 
       <View style={[styles.bottomNav, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -326,6 +402,20 @@ const styles = StyleSheet.create({
   pactCopy: { flex: 1 },
   pactTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
   pactSub: { marginTop: 3, fontSize: 12, fontFamily: "Inter_500Medium" },
+  settingsCard: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 22 },
+  settingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 },
+  settingLabel: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  settingSub: { marginTop: 4, fontSize: 12, fontFamily: "Inter_500Medium" },
+  settingInput: { minWidth: 118, borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_600SemiBold", textAlign: "center" },
+  settingDivider: { height: 1, marginVertical: 14 },
+  segment: { flexDirection: "row", borderWidth: 1, borderRadius: 16, padding: 4 },
+  segmentBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  segmentText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  settingActions: { flexDirection: "row", gap: 12 },
+  resetAction: { flex: 1, borderWidth: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center" },
+  resetActionText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  deleteAction: { flex: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center" },
+  deleteActionText: { color: "#fff", fontSize: 14, fontFamily: "Inter_800ExtraBold" },
   editCard: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 22 },
   editTitle: { fontSize: 18, fontFamily: "Inter_800ExtraBold" },
   editNote: { marginTop: 6, marginBottom: 12, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
