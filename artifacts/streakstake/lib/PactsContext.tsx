@@ -289,11 +289,12 @@ export function PactsProvider({ children }: { children: ReactNode }) {
 
   const sendInvite = async (params: { toName: string; habit: string; stakePerDay: number; durationDays: number }) => {
     if (!wallet) return;
+    const recipient = params.toName.trim();
     const newInvite: PactInvite = {
       id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2),
       fromAddress: wallet.address,
       fromName: wallet.username ?? "You",
-      toName: params.toName.trim(),
+      toName: recipient.toLowerCase(),
       habit: params.habit.trim(),
       stakePerDay: params.stakePerDay,
       durationDays: params.durationDays,

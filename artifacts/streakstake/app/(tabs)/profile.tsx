@@ -37,7 +37,7 @@ export default function ProfileScreen() {
 
   const onSendInvite = async () => {
     if (!inviteToName.trim() || !inviteHabit.trim()) {
-      Alert.alert("Missing fields", "Enter a recipient username and habit.");
+      Alert.alert("Missing fields", "Enter a recipient username, EVM address, or ENS name and a habit.");
       return;
     }
     const stake = parseFloat(inviteStake);
@@ -420,7 +420,7 @@ export default function ProfileScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={[styles.modalTitle, { color: colors.text }]}>Send Pact Invite</Text>
-                <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>Invite someone to stake on a shared habit.</Text>
+              <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>Invite someone by username, EVM address, or ENS.</Text>
               </View>
             </View>
 
@@ -430,7 +430,7 @@ export default function ProfileScreen() {
                 <TextInput
                   value={inviteToName}
                   onChangeText={setInviteToName}
-                  placeholder="Recipient username"
+                  placeholder="Username, 0x address, or ENS"
                   placeholderTextColor={colors.mutedForeground}
                   autoCapitalize="none"
                   style={[styles.inviteInput, { color: colors.text }]}

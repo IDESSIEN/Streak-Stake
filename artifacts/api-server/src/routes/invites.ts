@@ -11,11 +11,12 @@ router.post("/invites", async (req, res) => {
       res.status(400).json({ error: "Missing required fields" });
       return;
     }
+    const normalizedToName = String(toName).trim().toLowerCase();
     await db.insert(pactInvitesTable).values({
       id,
       fromAddress,
       fromName,
-      toName: toName.trim().toLowerCase(),
+      toName: normalizedToName,
       habit,
       stakePerDay: Number(stakePerDay),
       durationDays: Number(durationDays),
