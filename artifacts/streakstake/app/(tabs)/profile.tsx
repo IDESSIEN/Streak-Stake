@@ -107,43 +107,28 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
-        <View style={[styles.walletCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <View style={styles.walletTop}>
-            <Pressable onPress={() => setEditingAvatar((v) => !v)} style={styles.avatarPress}>
-              <View style={[styles.avatarRing, { backgroundColor: colors.primary + "22", borderColor: colors.primary + "66" }]}>
-                <ExpoImage source={{ uri: avatarUri || DEFAULT_AVATAR }} style={styles.avatar} contentFit="cover" />
-                <View style={[styles.uploadBadge, { backgroundColor: colors.accent }]}>
-                  <Feather name="upload" size={12} color="#fff" />
+        <View style={[styles.heroCardWrap, { marginTop: 4 }]}>
+          <TouchableOpacity activeOpacity={0.9} onPress={() => setEditingAvatar(true)} style={[styles.heroCard, { borderColor: colors.border }]}>
+            <ExpoImage source={{ uri: avatarUri || DEFAULT_AVATAR }} style={styles.heroImage} contentFit="cover" />
+            <View style={styles.heroOverlay}>
+              <View style={styles.heroOverlayTop}>
+                <View style={[styles.heroBadge, { backgroundColor: colors.primary + "22", borderColor: colors.primary + "55" }]}>
+                  <Text style={[styles.heroBadgeText, { color: colors.primary }]}>Profile</Text>
                 </View>
-              </View>
-            </Pressable>
-
-            <View style={styles.walletMeta}>
-              {editingName ? (
-                <TextInput
-                  value={username}
-                  onChangeText={setUsername}
-                  autoFocus
-                  placeholder="Username"
-                  placeholderTextColor={colors.mutedForeground}
-                  style={[styles.usernameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
-                  onSubmitEditing={() => setEditingName(false)}
-                />
-              ) : (
-                <TouchableOpacity onPress={() => setEditingName(true)} activeOpacity={0.8}>
-                  <Text style={[styles.usernameText, { color: colors.text }]}>{`@${username || "sophiagoals"}`}</Text>
-                </TouchableOpacity>
-              )}
-              <View style={styles.addressRow}>
-                <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={1}>{walletAddress}</Text>
-                <TouchableOpacity onPress={copyAddress} style={[styles.copyBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                  <Feather name="copy" size={14} color={colors.text} />
+                <TouchableOpacity onPress={copyAddress} style={[styles.copyBtn, { backgroundColor: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.14)" }]}>
+                  <Feather name="copy" size={14} color="#fff" />
                 </TouchableOpacity>
               </View>
-              <Text style={[styles.balanceLabel, { color: colors.mutedForeground }]}>Balance</Text>
-              <Text style={[styles.balanceValue, { color: colors.text }]}>{balanceText}</Text>
+              <TouchableOpacity onPress={() => setEditingName(true)} activeOpacity={0.8}>
+                <Text style={styles.heroTitle}>{username || "sophiagoals"}</Text>
+              </TouchableOpacity>
+              <Text style={styles.heroSub}>Tap the portrait to change your avatar</Text>
+              <View style={styles.heroMetaRow}>
+                <Text style={styles.heroAddress}>{walletAddress}</Text>
+                <Text style={styles.heroBalance}>{balanceText}</Text>
+              </View>
             </View>
-          </View>
+          </TouchableOpacity>
 
           {editingAvatar && (
             <View style={styles.avatarEditor}>
@@ -152,7 +137,7 @@ export default function ProfileScreen() {
                 onChangeText={setAvatarUri}
                 placeholder="Paste avatar image URL"
                 placeholderTextColor={colors.mutedForeground}
-                style={[styles.avatarInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
+                style={[styles.avatarInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.text }]}
                 autoCapitalize="none"
               />
               <TouchableOpacity onPress={() => setEditingAvatar(false)} style={[styles.miniAction, { borderColor: colors.primary }]}>
@@ -160,23 +145,28 @@ export default function ProfileScreen() {
               </TouchableOpacity>
             </View>
           )}
+          {editingName && (
+            <View style={styles.nameEditor}>
+              <TextInput
+                value={username}
+                onChangeText={setUsername}
+                autoFocus
+                placeholder="Username"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.usernameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                onSubmitEditing={() => setEditingName(false)}
+              />
+            </View>
+          )}
         </View>
+
+        <View style={styles.topSpacer} />
 
         <View style={styles.statsGrid}>
           <StatCard label="Completed" value={demoCompleted.toString()} accent={colors.primary} onPress={() => onDemoAdjust("completed")} />
           <StatCard label="Total Streak" value={`${demoStreak}`} accent={colors.accent} icon="🔥" onPress={() => onDemoAdjust("streak")} />
           <StatCard label="Net MON" value={`+${demoNetMon}`} accent={colors.primary} onPress={() => onDemoAdjust("net")} />
           <StatCard label="Win Rate" value={`${demoWinRate}%`} accent={colors.accent} icon="🏆" onPress={() => onDemoAdjust("win")} />
-        </View>
-
-        <View style={styles.heroCardWrap}>
-          <TouchableOpacity activeOpacity={0.85} onPress={() => setEditingAvatar(true)} style={[styles.heroCard, { borderColor: colors.border }]}> 
-            <ExpoImage source={avatarUri ? { uri: avatarUri } : { uri: DEFAULT_AVATAR }} style={styles.heroImage} contentFit="cover" />
-            <View style={styles.heroOverlay}>
-              <Text style={styles.heroTitle}>{username || "sophiagoals"}</Text>
-              <Text style={styles.heroSub}>Tap avatar to upload or change image</Text>
-            </View>
-          </TouchableOpacity>
         </View>
 
         <View style={styles.actionRow}>
