@@ -234,7 +234,7 @@ export default function ProfileScreen() {
         <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.settingGroup}>
             <Text style={[styles.settingGroupTitle, { color: colors.text }]}>Preferences</Text>
-            <View style={styles.cardGrid}>
+            <View style={styles.cardRow}>
               <TouchableOpacity style={[styles.settingCardMini, { backgroundColor: colors.background, borderColor: colors.border }]} activeOpacity={0.85}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>Default Check-in Time</Text>
                 <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>UTC-based reminder target</Text>
@@ -262,7 +262,7 @@ export default function ProfileScreen() {
 
           <View style={styles.settingGroup}>
             <Text style={[styles.settingGroupTitle, { color: colors.text }]}>Account</Text>
-            <View style={styles.cardGrid}>
+            <View style={styles.cardRow}>
               <TouchableOpacity
                 onPress={async () => {
                   setCheckInTime("09:00 UTC");
@@ -437,8 +437,8 @@ const styles = StyleSheet.create({
   pactTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
   pactSub: { marginTop: 3, fontSize: 12, fontFamily: "Inter_500Medium" },
   settingsCard: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 22 },
-  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-  settingCardMini: { width: "48.5%", borderWidth: 1, borderRadius: 18, padding: 14, gap: 8, minHeight: 132 },
+  cardRow: { flexDirection: "row", gap: 10 },
+  settingCardMini: { flex: 1, borderWidth: 1, borderRadius: 18, padding: 14, gap: 8, minHeight: 132 },
   settingCardInput: { width: "100%", borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_600SemiBold", marginTop: 4 },
   cardActionPill: { alignSelf: "flex-start", borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 },
   cardActionText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
