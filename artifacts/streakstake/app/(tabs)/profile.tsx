@@ -207,20 +207,6 @@ export default function ProfileScreen() {
           </View>
         ))}
 
-        <View style={[styles.editCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-          <Text style={[styles.editTitle, { color: colors.text }]}>Demo Controls</Text>
-          <Text style={[styles.editNote, { color: colors.mutedForeground }]}>Tap the stats cards to increment sample values, or edit the fields below.</Text>
-          <TextInput value={username} onChangeText={setUsername} placeholder="Editable username" placeholderTextColor={colors.mutedForeground} style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <TextInput value={avatarUri} onChangeText={setAvatarUri} placeholder="Editable avatar URL" placeholderTextColor={colors.mutedForeground} autoCapitalize="none" style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <View style={styles.rowBtns}>
-            <TouchableOpacity onPress={onSave} style={[styles.saveBtn, { backgroundColor: colors.primary }]}>
-              <Text style={styles.saveBtnText}>{saving ? "Saving..." : "Save Profile"}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setUsername("sophiagoals"); setAvatarUri(DEFAULT_AVATAR); }} style={[styles.resetBtn, { borderColor: colors.border }]}> 
-              <Text style={[styles.resetBtnText, { color: colors.text }]}>Reset</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
       </View>
 
       <View style={[styles.bottomNav, { backgroundColor: colors.card, borderColor: colors.border }]}>
