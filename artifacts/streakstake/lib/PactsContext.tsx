@@ -305,11 +305,11 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       sentAt: Date.now(),
       status: "pending",
     };
+    const sent = await apiSendInvite(newInvite);
+    if (!sent) return;
     const updatedInvites = [newInvite, ...invites];
     setInvites(updatedInvites);
-    await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
-    // Send to shared backend — the recipient's device will pick it up on their next poll.
-    await apiSendInvite(newInvite);
+    await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, hasSeenHomeHint, themeMode });
   };
 
   const acceptInvite = async (inviteId: string, notifItemId?: string) => {
