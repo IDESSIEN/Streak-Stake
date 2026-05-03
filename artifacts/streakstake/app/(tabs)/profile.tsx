@@ -38,7 +38,7 @@ export default function ProfileScreen() {
 
   if (!wallet) return null;
 
-  const walletAddress = "0x33...712c";
+  const walletAddress = wallet.address;
   const balanceText = "5,247 MON";
   const recentPacts = [
     { id: "1", title: "Morning Run Streak 🔥", sub: "01.3 de mpm", icon: "flame" as const },
@@ -109,13 +109,7 @@ export default function ProfileScreen() {
           <View style={styles.walletTop}>
             <Pressable onPress={() => setEditingAvatar((v) => !v)} style={styles.avatarPress}>
               <View style={[styles.avatarRing, { backgroundColor: colors.primary + "22", borderColor: colors.primary + "66" }]}>
-                {avatarUri ? (
-                  <ExpoImage source={editingAvatar ? { uri: avatarUri } : { uri: avatarUri }} style={styles.avatar} contentFit="cover" />
-                ) : (
-                  <View style={[styles.avatar, { backgroundColor: colors.primary + "33" }]}>
-                    <Text style={[styles.avatarLetters, { color: colors.primary }]}>SG</Text>
-                  </View>
-                )}
+                <ExpoImage source={{ uri: avatarUri || DEFAULT_AVATAR }} style={styles.avatar} contentFit="cover" />
                 <View style={[styles.uploadBadge, { backgroundColor: colors.accent }]}>
                   <Feather name="upload" size={12} color="#fff" />
                 </View>
@@ -124,14 +118,22 @@ export default function ProfileScreen() {
 
             <View style={styles.walletMeta}>
               {editingName ? (
-                <TextInput value={username} onChangeText={setUsername} autoFocus placeholder="Username" placeholderTextColor={colors.mutedForeground} style={[styles.usernameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]} onSubmitEditing={() => setEditingName(false)} />
+                <TextInput
+                  value={username}
+                  onChangeText={setUsername}
+                  autoFocus
+                  placeholder="Username"
+                  placeholderTextColor={colors.mutedForeground}
+                  style={[styles.usernameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]}
+                  onSubmitEditing={() => setEditingName(false)}
+                />
               ) : (
                 <TouchableOpacity onPress={() => setEditingName(true)} activeOpacity={0.8}>
                   <Text style={[styles.usernameText, { color: colors.text }]}>{`@${username || "sophiagoals"}`}</Text>
                 </TouchableOpacity>
               )}
               <View style={styles.addressRow}>
-                <Text style={[styles.addressText, { color: colors.mutedForeground }]}>{walletAddress}</Text>
+                <Text style={[styles.addressText, { color: colors.mutedForeground }]} numberOfLines={1}>{walletAddress}</Text>
                 <TouchableOpacity onPress={copyAddress} style={[styles.copyBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
                   <Feather name="copy" size={14} color={colors.text} />
                 </TouchableOpacity>
@@ -143,8 +145,15 @@ export default function ProfileScreen() {
 
           {editingAvatar && (
             <View style={styles.avatarEditor}>
-              <TextInput value={avatarUri} onChangeText={setAvatarUri} placeholder="Paste avatar image URL" placeholderTextColor={colors.mutedForeground} style={[styles.avatarInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} autoCapitalize="none" />
-              <TouchableOpacity onPress={() => setEditingAvatar(false)} style={[styles.miniAction, { borderColor: colors.primary }]}> 
+              <TextInput
+                value={avatarUri}
+                onChangeText={setAvatarUri}
+                placeholder="Paste avatar image URL"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.avatarInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]}
+                autoCapitalize="none"
+              />
+              <TouchableOpacity onPress={() => setEditingAvatar(false)} style={[styles.miniAction, { borderColor: colors.primary }]}>
                 <Text style={[styles.miniActionText, { color: colors.primary }]}>Done</Text>
               </TouchableOpacity>
             </View>
