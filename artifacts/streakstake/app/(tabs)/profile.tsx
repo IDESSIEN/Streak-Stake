@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { Feather } from "@expo/vector-icons";
 import { TxHashLink } from "@/components/TxHashLink";
 import { Image as ExpoImage } from "expo-image";
@@ -20,6 +21,7 @@ export default function ProfileScreen() {
   const [avatarUri, setAvatarUri] = React.useState(DEFAULT_AVATAR);
   const [editingName, setEditingName] = React.useState(false);
   const [editingAvatar, setEditingAvatar] = React.useState(false);
+  const [avatarUrlDraft, setAvatarUrlDraft] = React.useState("");
   const [depositAmount, setDepositAmount] = React.useState("25");
   const [withdrawAmount, setWithdrawAmount] = React.useState("10");
   const [receiverAddress, setReceiverAddress] = React.useState("");
@@ -30,6 +32,7 @@ export default function ProfileScreen() {
   React.useEffect(() => {
     setUsername(wallet?.username ?? "sophiagoals");
     setAvatarUri(wallet?.avatarUri ?? DEFAULT_AVATAR);
+    setAvatarUrlDraft(wallet?.avatarUri ?? DEFAULT_AVATAR);
   }, [wallet?.username, wallet?.avatarUri]);
 
   if (!wallet) return null;
@@ -104,6 +107,38 @@ export default function ProfileScreen() {
     await Share.share({ message: `${DEFAULT_HANDLE} • ${stats.streak} day streak • ${balanceText} • ${stats.completed} completed` });
   };
 
+  const pickAvatarFromDevice = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Permission needed", "Allow photo access to pick an avatar.");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.9,
+    });
+    if (result.canceled || !result.assets[0]?.uri) return;
+    setAvatarUri(result.assets[0].uri);
+    setAvatarUrlDraft(result.assets[0].uri);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const applyAvatarUrl = () => {
+    const next = avatarUrlDraft.trim();
+    if (!next) return Alert.alert("Missing URL", "Paste an image URL first.");
+    setAvatarUri(next);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const saveAvatar = async () => {
+    await updateWallet({ avatarUri });
+    setEditingAvatar(false);
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    Alert.alert("Saved", "Avatar updated.");
+  };
+
   return (
     <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 106 }} showsVerticalScrollIndicator={false}>
       <View style={styles.shell}>
@@ -139,16 +174,28 @@ export default function ProfileScreen() {
 
           {editingAvatar && (
             <View style={styles.avatarEditor}>
+              <View style={styles.avatarActions}>
+                <TouchableOpacity onPress={pickAvatarFromDevice} style={[styles.miniAction, { borderColor: colors.primary }]}>
+                  <Text style={[styles.miniActionText, { color: colors.primary }]}>Choose from device</Text>
+                </TouchableOpacity>
+                <TouchableOpacity onPress={() => setEditingAvatar(false)} style={[styles.miniAction, { borderColor: colors.border }]}>
+                  <Text style={[styles.miniActionText, { color: colors.text }]}>Close</Text>
+                </TouchableOpacity>
+              </View>
               <TextInput
-                value={avatarUri}
-                onChangeText={setAvatarUri}
+                value={avatarUrlDraft}
+                onChangeText={setAvatarUrlDraft}
                 placeholder="Paste avatar image URL"
                 placeholderTextColor={colors.mutedForeground}
                 style={[styles.avatarInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.text }]}
                 autoCapitalize="none"
+                autoCorrect={false}
               />
-              <TouchableOpacity onPress={() => setEditingAvatar(false)} style={[styles.miniAction, { borderColor: colors.primary }]}>
-                <Text style={[styles.miniActionText, { color: colors.primary }]}>Done</Text>
+              <TouchableOpacity onPress={applyAvatarUrl} style={[styles.miniAction, { borderColor: colors.primary }]}>
+                <Text style={[styles.miniActionText, { color: colors.primary }]}>Use URL</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={saveAvatar} style={[styles.miniAction, { borderColor: colors.accent }]}>
+                <Text style={[styles.miniActionText, { color: colors.accent }]}>Save Avatar</Text>
               </TouchableOpacity>
             </View>
           )}
