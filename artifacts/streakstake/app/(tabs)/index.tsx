@@ -82,11 +82,14 @@ export default function HomeScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.balancePill}>
-            <View style={[styles.dot, { backgroundColor: colors.primary }]} />
-            <Text style={[styles.balanceText, { color: colors.text }]}>
-              {wallet.balance.toFixed(2)} MON
-            </Text>
+          <View style={styles.logoLockup}>
+            <View style={[styles.logoMark, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "40" }]}>
+              <Text style={[styles.logoMarkText, { color: colors.primary }]}>SS</Text>
+            </View>
+            <View>
+              <Text style={[styles.logoTitle, { color: colors.text }]}>StreakStake</Text>
+              <Text style={[styles.logoSub, { color: colors.mutedForeground }]}>Money &gt; Streaks</Text>
+            </View>
           </View>
           <Text style={[styles.usernameGreet, { color: colors.mutedForeground }]}>
             {wallet.username}
@@ -678,17 +681,18 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  balancePill: {
-    flexDirection: "row",
+  logoLockup: { flexDirection: "row", alignItems: "center", gap: 12 },
+  logoMark: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
     alignItems: "center",
-    backgroundColor: "#1a1a1f",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    gap: 8,
+    justifyContent: "center",
   },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  balanceText: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  logoMarkText: { fontSize: 15, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
+  logoTitle: { fontSize: 18, fontFamily: "Inter_700Bold", lineHeight: 20 },
+  logoSub: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 1, letterSpacing: 0.6 },
   usernameGreet: { fontSize: 13, fontFamily: "Inter_500Medium" },
 
   marketRow: {
