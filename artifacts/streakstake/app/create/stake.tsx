@@ -6,7 +6,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 
-const DURATIONS = [7, 14, 30, 60, 90];
+const DURATIONS = [5 / 1440, 7, 14, 30, 60, 90];
 const STAKES = [0.01, 0.05, 0.1, 0.25, 0.5];
 
 export default function CreateStep3() {
@@ -19,7 +19,7 @@ export default function CreateStep3() {
     verificationType?: string;
   }>();
   const initialStake = templateStake ? parseFloat(templateStake) : 0.1;
-  const initialDuration = templateDuration ? parseInt(templateDuration, 10) : 30;
+  const initialDuration = templateDuration ? Number(templateDuration) : 30;
   const [duration, setDuration] = useState(DURATIONS.includes(initialDuration) ? initialDuration : 30);
   const [stake, setStake] = useState(STAKES.includes(initialStake) ? initialStake : 0.1);
   const [forgeMode, setForgeMode] = useState(false);
@@ -149,7 +149,7 @@ export default function CreateStep3() {
                 ]}
                 onPress={() => { setDuration(d); Haptics.selectionAsync(); }}
               >
-                <Text style={[styles.optionText, { color: duration === d ? colors.primary : colors.text }]}>{d}d</Text>
+                <Text style={[styles.optionText, { color: duration === d ? colors.primary : colors.text }]}>{d < 1 ? "5m" : `${d}d`}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -157,7 +157,7 @@ export default function CreateStep3() {
 
         <View style={[styles.previewCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Text style={[styles.previewText, { color: colors.text }]}>
-            If you miss 5 days out of {duration}, you lose <Text style={{ color: colors.destructive, fontFamily: "Inter_700Bold" }}>{(stake * 5).toFixed(2)} MON</Text>.
+            Minimum duration is 5 minutes. If you miss 5 check-ins out of {duration < 1 ? "5m" : `${duration}d`}, you lose <Text style={{ color: colors.destructive, fontFamily: "Inter_700Bold" }}>{(stake * 5).toFixed(2)} MON</Text>.
           </Text>
           {forgeMode && partnerStake !== stake && (
             <Text style={[styles.previewText, { color: colors.text, marginTop: 12 }]}>
