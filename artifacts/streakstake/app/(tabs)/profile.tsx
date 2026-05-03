@@ -21,7 +21,6 @@ export default function ProfileScreen() {
   const [avatarUri, setAvatarUri] = React.useState(DEFAULT_AVATAR);
   const [editingName, setEditingName] = React.useState(false);
   const [editingAvatar, setEditingAvatar] = React.useState(false);
-  const [avatarUrlDraft, setAvatarUrlDraft] = React.useState("");
   const [depositAmount, setDepositAmount] = React.useState("25");
   const [withdrawAmount, setWithdrawAmount] = React.useState("10");
   const [receiverAddress, setReceiverAddress] = React.useState("");
@@ -32,7 +31,6 @@ export default function ProfileScreen() {
   React.useEffect(() => {
     setUsername(wallet?.username ?? "sophiagoals");
     setAvatarUri(wallet?.avatarUri ?? DEFAULT_AVATAR);
-    setAvatarUrlDraft(wallet?.avatarUri ?? DEFAULT_AVATAR);
   }, [wallet?.username, wallet?.avatarUri]);
 
   if (!wallet) return null;
@@ -125,13 +123,6 @@ export default function ProfileScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
-  const applyAvatarUrl = () => {
-    const next = avatarUrlDraft.trim();
-    if (!next) return Alert.alert("Missing URL", "Paste an image URL first.");
-    setAvatarUri(next);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-  };
-
   const saveAvatar = async () => {
     await updateWallet({ avatarUri });
     setEditingAvatar(false);
@@ -182,18 +173,6 @@ export default function ProfileScreen() {
                   <Text style={[styles.miniActionText, { color: colors.text }]}>Close</Text>
                 </TouchableOpacity>
               </View>
-              <TextInput
-                value={avatarUrlDraft}
-                onChangeText={setAvatarUrlDraft}
-                placeholder="Paste avatar image URL"
-                placeholderTextColor={colors.mutedForeground}
-                style={[styles.avatarInput, { backgroundColor: colors.card, borderColor: colors.border, color: colors.text }]}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <TouchableOpacity onPress={applyAvatarUrl} style={[styles.miniAction, { borderColor: colors.primary }]}>
-                <Text style={[styles.miniActionText, { color: colors.primary }]}>Use URL</Text>
-              </TouchableOpacity>
               <TouchableOpacity onPress={saveAvatar} style={[styles.miniAction, { borderColor: colors.accent }]}>
                 <Text style={[styles.miniActionText, { color: colors.accent }]}>Save Avatar</Text>
               </TouchableOpacity>
