@@ -143,6 +143,9 @@ export default function ProfileScreen() {
         <View style={[styles.heroCardWrap, { marginTop: 4 }]}>
           <TouchableOpacity activeOpacity={0.9} onPress={() => setEditingAvatar(true)} style={[styles.heroCard, { borderColor: colors.border }]}>
             <ExpoImage source={{ uri: avatarUri || DEFAULT_AVATAR }} style={styles.heroImage} contentFit="cover" />
+            <Pressable onPress={() => setEditingName(true)} style={[styles.heroNameChip, { backgroundColor: "rgba(10,10,18,0.52)", borderColor: "rgba(255,255,255,0.12)" }]}>
+              <Text style={[styles.heroNameChipText, { color: colors.text }]}>{username || "sophiagoals"}</Text>
+            </Pressable>
           </TouchableOpacity>
 
           {editingAvatar && (
@@ -392,15 +395,8 @@ const styles = StyleSheet.create({
   heroCardWrap: { marginBottom: 14 },
   heroCard: { borderWidth: 1, borderRadius: 24, overflow: "hidden", height: 300 },
   heroImage: { width: "100%", height: "100%" },
-  heroOverlay: { position: "absolute", left: 16, right: 16, bottom: 16, backgroundColor: "rgba(8,8,8,0.72)", borderRadius: 18, padding: 14 },
-  heroOverlayTop: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 10 },
-  heroBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1 },
-  heroBadgeText: { fontSize: 11, fontFamily: "Inter_800ExtraBold", letterSpacing: 0.8 },
-  heroTitle: { color: "#fff", fontSize: 24, fontFamily: "Inter_800ExtraBold" },
-  heroSub: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginTop: 4, fontFamily: "Inter_500Medium" },
-  heroMetaRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 10, gap: 10 },
-  heroAddress: { color: "rgba(255,255,255,0.8)", fontSize: 12, fontFamily: "Inter_600SemiBold", flex: 1 },
-  heroBalance: { color: "#fff", fontSize: 14, fontFamily: "Inter_800ExtraBold" },
+  heroNameChip: { position: "absolute", left: 16, bottom: 16, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999, borderWidth: 1 },
+  heroNameChipText: { fontSize: 18, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.3 },
   actionRow: { flexDirection: "row", gap: 12, marginBottom: 18 },
   gradientBtn: { flex: 1, borderRadius: 18, paddingVertical: 16, alignItems: "center" },
   gradientBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_800ExtraBold" },
