@@ -92,7 +92,7 @@ function RootLayoutNav() {
   }, [hasSeenOnboarding, isLoading, segments]);
 
   return (
-    <>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack
         screenOptions={{
           headerBackTitle: "Back",
@@ -114,7 +114,7 @@ function RootLayoutNav() {
       </Stack>
       <MilestoneModal />
       <ReminderManager />
-    </>
+    </View>
   );
 }
 
