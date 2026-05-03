@@ -29,6 +29,14 @@ import { useDailyTick } from "@/hooks/useDailyTick";
 import { TxHashLink } from "@/components/TxHashLink";
 import { getNotificationInbox, markNotificationInboxRead, NotificationItem } from "@/hooks/useReminderNotification";
 
+const COMMUNITY_ACTIVITY = [
+  { id: "c1", type: "check_in", message: "NovaRay locked in a 12-day reading pact.", timestamp: Date.now() - 12 * 60 * 1000, name: "NovaRay" },
+  { id: "c2", type: "milestone", message: "MikaBloom hit a 7-day hydration streak.", timestamp: Date.now() - 28 * 60 * 1000, name: "MikaBloom" },
+  { id: "c3", type: "bond_placed", message: "CipherFox staked 3.5 MON on a morning run challenge.", timestamp: Date.now() - 49 * 60 * 1000, name: "CipherFox" },
+  { id: "c4", type: "partner_missed", message: "LunaForge collected from a missed coding pact.", timestamp: Date.now() - 70 * 60 * 1000, name: "LunaForge" },
+  { id: "c5", type: "pact_created", message: "AtlasNine started a 30-day deep work streak.", timestamp: Date.now() - 95 * 60 * 1000, name: "AtlasNine" },
+];
+
 export default function HomeScreen() {
   const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
   const pacts = allPacts.filter((p) => p.status !== "archived");
@@ -53,7 +61,11 @@ export default function HomeScreen() {
     [pacts, activity, wallet?.balance]
   );
   const unreadCount = notifications.filter((item) => !item.read).length;
-  const friendlyActivity = React.useMemo(() => activity.slice(0, 4), [activity]);
+  const friendlyActivity = React.useMemo(() => {
+    const local = activity.slice(0, 4).map((item) => ({ ...item, source: "local" as const }));
+    const community = COMMUNITY_ACTIVITY.slice(0, 4).map((item) => ({ ...item, source: "community" as const }));
+    return [...community, ...local].sort((a, b) => b.timestamp - a.timestamp).slice(0, 4);
+  }, [activity]);
   const [nowTick, setNowTick] = React.useState(Date.now());
   React.useEffect(() => {
     const id = setInterval(() => setNowTick(Date.now()), 1000);
@@ -167,19 +179,23 @@ export default function HomeScreen() {
             <View style={styles.feedList}>
               {friendlyActivity.map((item) => (
                 <View key={item.id} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <View style={[styles.feedIcon, { backgroundColor: colors.primary + "18" }]}>
-                    <Feather name={item.type === "check_in" ? "check-circle" : item.type === "milestone" ? "award" : "zap"} size={14} color={colors.primary} />
+                  <View style={[styles.feedIcon, { backgroundColor: item.source === "community" ? colors.accent + "18" : colors.primary + "18" }]}>
+                    <Feather name={item.type === "check_in" ? "check-circle" : item.type === "milestone" ? "award" : "zap"} size={14} color={item.source === "community" ? colors.accent : colors.primary} />
                   </View>
                   <View style={styles.feedContent}>
                     <Text style={[styles.feedTitle, { color: colors.text }]}>
-                      {item.type === "check_in"
+                      {item.source === "community"
+                        ? item.message
+                        : item.type === "check_in"
                         ? "Nice work — check-in complete."
                         : item.type === "milestone"
                         ? "Milestone unlocked."
                         : item.message}
                     </Text>
                     <Text style={[styles.feedBody, { color: colors.mutedForeground }]} numberOfLines={2}>
-                      {item.type === "check_in"
+                      {item.source === "community"
+                        ? `${item.name} · Community activity`
+                        : item.type === "check_in"
                         ? item.message
                         : item.type === "milestone"
                         ? "That streak is getting serious."
