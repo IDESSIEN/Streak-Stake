@@ -33,6 +33,8 @@ type PactsContextType = {
   dismissPendingWin: () => void;
   pendingMilestone: MilestoneEvent | null;
   dismissPendingMilestone: () => void;
+  hasSeenHomeHint: boolean;
+  dismissHomeHint: () => Promise<void>;
   setThemeMode: (mode: "Light" | "Dark") => Promise<void>;
 };
 
@@ -65,6 +67,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [invites, setInvites] = useState<PactInvite[]>([]);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
+  const [hasSeenHomeHint, setHasSeenHomeHint] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [pendingWin, setPendingWin] = useState<PartnerMissEvent | null>(null);
   const [pendingMilestone, setPendingMilestone] = useState<MilestoneEvent | null>(null);
@@ -139,6 +142,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         setLeaderboard(data.leaderboard || []);
         setInvites(data.invites || []);
         setHasSeenOnboarding(data.hasSeenOnboarding || false);
+        setHasSeenHomeHint(data.hasSeenHomeHint || false);
         setThemeModeState(data.themeMode === "Light" ? "Light" : "Dark");
       }
     } finally {
@@ -167,7 +171,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setLeaderboard(demoLeaderboard);
     setInvites(demoInvites);
     setHasSeenOnboarding(true);
-    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, invites: demoInvites, hasSeenOnboarding: true, themeMode });
+    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, invites: demoInvites, hasSeenOnboarding: true, hasSeenHomeHint: false, themeMode });
   };
 
   const createPact = async (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">): Promise<string> => {
@@ -231,7 +235,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setPacts(updatedPacts);
     setActivity(updatedActivity);
     setPendingWin(wins[0]);
-    await saveData({ wallet: updatedWallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, invites, hasSeenOnboarding, themeMode });
+    await saveData({ wallet: updatedWallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, invites, hasSeenOnboarding, hasSeenHomeHint, themeMode });
     return wins;
   };
 
@@ -340,7 +344,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setInvites(updatedInvites);
     if (notifItemId) await removeNotificationItem(notifItemId);
     await pushInviteResponseToInbox({ fromName: "You", habit: invite.habit, accepted: true });
-    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, invites: updatedInvites, hasSeenOnboarding, hasSeenHomeHint, themeMode });
     await Promise.all([
       sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: true }),
       apiRespondToInvite(inviteId, "accepted"),
@@ -354,7 +358,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setInvites(updatedInvites);
     if (notifItemId) await removeNotificationItem(notifItemId);
     await pushInviteResponseToInbox({ fromName: "You", habit: invite.habit, accepted: false });
-    await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, hasSeenHomeHint, themeMode });
     await Promise.all([
       sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: false }),
       apiRespondToInvite(inviteId, "rejected"),
@@ -364,7 +368,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const archivePact = async (pactId: string) => {
     const updatedPacts = pacts.map((p) => p.id === pactId ? { ...p, status: "archived" as const } : p);
     setPacts(updatedPacts);
-    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, invites, hasSeenOnboarding, hasSeenHomeHint, themeMode });
   };
 
   const resetAll = async () => {
@@ -389,17 +393,22 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setInvites([]);
     setHasSeenOnboarding(true);
     await storeWalletMetadata(address, { username: restoredWallet.username });
-    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], invites: [], hasSeenOnboarding: true, themeMode });
+    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], invites: [], hasSeenOnboarding: true, hasSeenHomeHint: false, themeMode });
     return "ok";
   };
 
   const setThemeMode = async (mode: "Light" | "Dark") => {
     setThemeModeState(mode);
-    await saveData({ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode: mode });
+    await saveData({ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, hasSeenHomeHint, themeMode: mode });
+  };
+
+  const dismissHomeHint = async () => {
+    setHasSeenHomeHint(true);
+    await saveData({ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, hasSeenHomeHint: true, themeMode });
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, sendInvite, acceptInvite, rejectInvite, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone, setThemeMode }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, sendInvite, acceptInvite, rejectInvite, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone, hasSeenHomeHint, dismissHomeHint, setThemeMode }}>
       {children}
     </PactsContext.Provider>
   );

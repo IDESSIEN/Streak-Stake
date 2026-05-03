@@ -76,6 +76,8 @@ export default function HomeScreen() {
     acceptInvite,
     rejectInvite,
     invites,
+    hasSeenHomeHint,
+    dismissHomeHint,
   } = usePacts();
   const pacts = allPacts.filter((p) => p.status !== "archived");
   const archivedCount = allPacts.filter((p) => p.status === "archived").length;
@@ -152,6 +154,12 @@ export default function HomeScreen() {
   const inviteBadgeStyle = useAnimatedStyle(() => ({
     transform: [{ scale: invitePulse.value }],
   }));
+  const [showHomeHint, setShowHomeHint] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!wallet) return;
+    setShowHomeHint(!hasSeenHomeHint);
+  }, [wallet, hasSeenHomeHint]);
 
   if (!wallet) {
     return <View style={[styles.container, { backgroundColor: colors.background }]} />;
@@ -159,6 +167,28 @@ export default function HomeScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      {showHomeHint && (
+        <View style={[styles.hintOverlay, { backgroundColor: "rgba(8, 6, 16, 0.82)" }]}>
+          <View style={[styles.hintCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.hintKicker, { color: colors.primary }]}>WELCOME</Text>
+            <Text style={[styles.hintTitle, { color: colors.text }]}>Here&apos;s how to use StreakStake</Text>
+            <Text style={[styles.hintBody, { color: colors.mutedForeground }]}>
+              1. Create a pact from the Create tab{"\n"}
+              2. Check in daily to protect your MON{"\n"}
+              3. Watch invites and streaks from Home
+            </Text>
+            <TouchableOpacity
+              onPress={async () => {
+                setShowHomeHint(false);
+                await dismissHomeHint();
+              }}
+              style={[styles.hintBtn, { backgroundColor: colors.primary }]}
+            >
+              <Text style={styles.hintBtnText}>Got it</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
       {pendingWin && (
         <WinBanner
           partnerName={pendingWin.partnerName}
@@ -872,4 +902,44 @@ const styles = StyleSheet.create({
   inviteAcceptText: { color: "#fff", fontSize: 13, fontFamily: "Inter_700Bold" },
   inviteRejectBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
   inviteRejectText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  hintOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    zIndex: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 24,
+  },
+  hintCard: {
+    width: "100%",
+    borderRadius: 24,
+    borderWidth: 1,
+    padding: 22,
+    gap: 12,
+  },
+  hintKicker: {
+    fontSize: 12,
+    fontFamily: "Inter_700Bold",
+    letterSpacing: 1.6,
+  },
+  hintTitle: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    lineHeight: 30,
+  },
+  hintBody: {
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    lineHeight: 22,
+  },
+  hintBtn: {
+    alignSelf: "flex-start",
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    borderRadius: 14,
+  },
+  hintBtnText: {
+    color: "#fff",
+    fontSize: 15,
+    fontFamily: "Inter_700Bold",
+  },
 });
