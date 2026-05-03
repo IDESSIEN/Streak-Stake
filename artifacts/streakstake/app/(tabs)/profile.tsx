@@ -1,5 +1,5 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Share, Linking, Pressable } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Share, Linking, Pressable, Modal } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
@@ -23,6 +23,8 @@ export default function ProfileScreen() {
   const [depositAmount, setDepositAmount] = React.useState("25");
   const [withdrawAmount, setWithdrawAmount] = React.useState("10");
   const [receiverAddress, setReceiverAddress] = React.useState("");
+  const [depositSheetOpen, setDepositSheetOpen] = React.useState(false);
+  const [withdrawSheetOpen, setWithdrawSheetOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [demoCompleted, setDemoCompleted] = React.useState(12);
   const [demoStreak, setDemoStreak] = React.useState(87);
@@ -46,8 +48,8 @@ export default function ProfileScreen() {
 
   const copyAddress = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    await Linking.openURL(`mailto:?subject=StreakStake wallet&body=${wallet.address}`).catch(() => {});
-    Alert.alert("Copied", "Wallet address copied to share sheet.");
+    await Share.share({ message: wallet.address }).catch(() => {});
+    Alert.alert("Copied", "Wallet address shared.");
   };
 
   const onSave = async () => {
@@ -59,19 +61,24 @@ export default function ProfileScreen() {
   };
 
   const onDeposit = async () => {
-    const amount = Number(depositAmount);
-    if (!amount || amount <= 0) return Alert.alert("Invalid amount", "Enter a valid deposit amount.");
-    await deposit(amount);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Deposit", `${amount.toFixed(3)} MON added.`);
+    setDepositSheetOpen(true);
+    setWithdrawSheetOpen(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   };
 
   const onWithdraw = async () => {
+    setWithdrawSheetOpen(true);
+    setDepositSheetOpen(false);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  };
+
+  const confirmWithdraw = async () => {
     const amount = Number(withdrawAmount);
     if (!amount || amount <= 0 || !receiverAddress.trim()) return Alert.alert("Missing details", "Add amount and receiver address.");
     const ok = await withdraw(amount, receiverAddress.trim());
     if (!ok) return Alert.alert("Withdrawal failed", "Check the balance and receiver address.");
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setWithdrawSheetOpen(false);
     Alert.alert("Withdraw", `${amount.toFixed(3)} MON sent.`);
   };
 
@@ -220,6 +227,47 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         ))}
       </View>
+
+      <Modal visible={depositSheetOpen} transparent animationType="fade" onRequestClose={() => setDepositSheetOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setDepositSheetOpen(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={() => {}}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Deposit Wallet</Text>
+            <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>Scan the QR or copy the wallet address below.</Text>
+            <View style={[styles.qrBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Text style={[styles.qrMark, { color: colors.primary }]}>◌</Text>
+              <Text style={[styles.qrLabel, { color: colors.text }]}>QR</Text>
+            </View>
+            <Text style={[styles.modalAddress, { color: colors.text }]}>{wallet.address}</Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity onPress={copyAddress} style={[styles.modalBtn, { backgroundColor: colors.primary }]}>
+                <Text style={styles.modalBtnText}>Copy Address</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setDepositSheetOpen(false)} style={[styles.modalBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>Close</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={withdrawSheetOpen} transparent animationType="fade" onRequestClose={() => setWithdrawSheetOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setWithdrawSheetOpen(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={() => {}}>
+            <Text style={[styles.modalTitle, { color: colors.text }]}>Withdraw MON</Text>
+            <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>Enter the receiver address before sending.</Text>
+            <TextInput value={receiverAddress} onChangeText={setReceiverAddress} placeholder="Receiver address" placeholderTextColor={colors.mutedForeground} autoCapitalize="none" style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
+            <TextInput value={withdrawAmount} onChangeText={setWithdrawAmount} keyboardType="decimal-pad" placeholder="Amount" placeholderTextColor={colors.mutedForeground} style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
+            <View style={styles.modalActions}>
+              <TouchableOpacity onPress={confirmWithdraw} style={[styles.modalBtn, { backgroundColor: colors.accent }]}>
+                <Text style={styles.modalBtnText}>Send</Text>
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => setWithdrawSheetOpen(false)} style={[styles.modalBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
@@ -295,4 +343,15 @@ const styles = StyleSheet.create({
   bottomNav: { position: "absolute", left: 16, right: 16, bottom: 18, flexDirection: "row", justifyContent: "space-between", borderWidth: 1, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 10 },
   navItem: { alignItems: "center", justifyContent: "center", gap: 6, flex: 1 },
   navText: { fontSize: 11, fontFamily: "Inter_700Bold" },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(0,0,0,0.7)", justifyContent: "center", padding: 20 },
+  modalCard: { borderWidth: 1, borderRadius: 24, padding: 18 },
+  modalTitle: { fontSize: 20, fontFamily: "Inter_800ExtraBold" },
+  modalSub: { marginTop: 6, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
+  qrBox: { height: 180, borderRadius: 22, borderWidth: 1, alignItems: "center", justifyContent: "center", marginTop: 14, marginBottom: 14 },
+  qrMark: { fontSize: 54, fontFamily: "Inter_900Black" },
+  qrLabel: { marginTop: -6, fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 4 },
+  modalAddress: { fontSize: 14, fontFamily: "Inter_700Bold", marginBottom: 14, textAlign: "center" },
+  modalActions: { flexDirection: "row", gap: 12 },
+  modalBtn: { flex: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center", borderWidth: 1 },
+  modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_800ExtraBold" },
 });
