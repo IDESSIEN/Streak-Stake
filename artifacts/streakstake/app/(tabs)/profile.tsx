@@ -43,7 +43,7 @@ export default function ProfileScreen() {
     const streak = pacts.reduce((max, pact) => Math.max(max, pact.currentDay || 0), 0);
     const wins = activity.filter((item) => item.type === "partner_missed").length;
     const checked = activity.filter((item) => item.type === "check_in").length;
-    const winRate = checked > 0 ? Math.round((wins / checked) * 100) : 0;
+    const winRate = checked > 0 ? Math.min(100, Math.round((wins / checked) * 100)) : 0;
     return { completed, streak, netMon, winRate };
   }, [activity, pacts]);
   const historyItems = React.useMemo(
