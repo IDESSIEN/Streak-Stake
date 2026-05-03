@@ -46,7 +46,7 @@ export default function CreateStep2() {
           <Feather name="search" size={20} color={colors.mutedForeground} />
           <TextInput
             style={[styles.input, { color: colors.text }]}
-            placeholder="Search address or ENS"
+            placeholder="Search username"
             placeholderTextColor={colors.mutedForeground}
             value={search}
             onChangeText={setSearch}
