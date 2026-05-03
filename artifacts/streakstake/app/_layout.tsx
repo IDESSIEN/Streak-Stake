@@ -17,17 +17,16 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { MilestoneModal } from "@/components/MilestoneModal";
 import { PactsProvider, usePacts } from "@/lib/PactsContext";
-import { useColors } from "@/hooks/useColors";
 import { initNotificationHandler, useAutoReminderCancel } from "@/hooks/useReminderNotification";
 
 SplashScreen.preventAutoHideAsync();
 
 function LaunchOverlay() {
-  const colors = useColors();
   const [visible, setVisible] = useState(true);
   const scale = useMemo(() => new Animated.Value(0.85), []);
   const glow = useMemo(() => new Animated.Value(0), []);
   const rise = useMemo(() => new Animated.Value(18), []);
+  const colors = { background: "#120a1b", primary: "#a855f7", text: "#f5f3ff", mutedForeground: "#b8a8cf" };
 
   useEffect(() => {
     Animated.parallel([
@@ -77,7 +76,7 @@ function RootLayoutNav() {
   const { hasSeenOnboarding, isLoading } = usePacts();
   const router = useRouter();
   const segments = useSegments();
-  const colors = useColors();
+  const colors = { background: "#120a1b", text: "#f5f3ff" };
 
   useEffect(() => {
     if (isLoading) return;
