@@ -4,6 +4,7 @@ import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond, PactInvite } from 
 import { generateWalletAddress, generateFakeTxHash, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter, generateUsername, isCheckedInToday } from "./pactEngine";
 import { generatePhrase, storeAddressForPhrase, lookupAddressByPhrase, loadWalletMetadata, storeWalletMetadata } from "./mnemonic";
 import { scheduleInviteNotification, sendInviteResponseNotification, pushInviteToInbox, pushInviteResponseToInbox, removeNotificationItem } from "@/hooks/useReminderNotification";
+import { apiSendInvite, apiFetchIncomingInvites, apiRespondToInvite } from "./inviteApi";
 
 type PactsContextType = {
   wallet: Wallet | null;
@@ -80,6 +81,43 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [isLoading, hasSeenOnboarding, wallet, pacts.length]);
+
+  // Poll the shared backend every 12 seconds for incoming invites addressed to this user's username.
+  useEffect(() => {
+    if (!wallet?.username || !hasSeenOnboarding) return;
+    const pollInvites = async () => {
+      const remoteInvites = await apiFetchIncomingInvites(wallet.username!);
+      if (!remoteInvites.length) return;
+      setInvites((prev) => {
+        const existingIds = new Set(prev.map((i) => i.id));
+        const newOnes = remoteInvites.filter((r) => !existingIds.has(r.id));
+        if (!newOnes.length) return prev;
+        // Push a notification for each genuinely new invite
+        newOnes.forEach((inv) => {
+          pushInviteToInbox({
+            inviteId: inv.id,
+            fromName: inv.fromName,
+            habit: inv.habit,
+            stakePerDay: inv.stakePerDay,
+            durationDays: inv.durationDays,
+          });
+        });
+        const merged = [...newOnes, ...prev];
+        // Persist merged invites (fire-and-forget)
+        AsyncStorage.getItem(STORAGE_KEY).then((raw) => {
+          if (!raw) return;
+          try {
+            const data = JSON.parse(raw);
+            AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, invites: merged }));
+          } catch {}
+        });
+        return merged;
+      });
+    };
+    pollInvites();
+    const id = setInterval(pollInvites, 12_000);
+    return () => clearInterval(id);
+  }, [wallet?.username, hasSeenOnboarding]);
 
   const dismissPendingWin = () => setPendingWin(null);
   const dismissPendingMilestone = () => setPendingMilestone(null);
@@ -252,7 +290,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const sendInvite = async (params: { toName: string; habit: string; stakePerDay: number; durationDays: number }) => {
     if (!wallet) return;
     const newInvite: PactInvite = {
-      id: Math.random().toString(36).slice(2),
+      id: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2),
       fromAddress: wallet.address,
       fromName: wallet.username ?? "You",
       toName: params.toName.trim(),
@@ -265,14 +303,8 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updatedInvites = [newInvite, ...invites];
     setInvites(updatedInvites);
     await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
-    // Simulate the invite arriving on the recipient's device (single-device demo)
-    await pushInviteToInbox({
-      inviteId: newInvite.id,
-      fromName: newInvite.fromName,
-      habit: newInvite.habit,
-      stakePerDay: newInvite.stakePerDay,
-      durationDays: newInvite.durationDays,
-    });
+    // Send to shared backend — the recipient's device will pick it up on their next poll.
+    await apiSendInvite(newInvite);
   };
 
   const acceptInvite = async (inviteId: string, notifItemId?: string) => {
@@ -308,7 +340,10 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     if (notifItemId) await removeNotificationItem(notifItemId);
     await pushInviteResponseToInbox({ fromName: "You", habit: invite.habit, accepted: true });
     await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
-    await sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: true });
+    await Promise.all([
+      sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: true }),
+      apiRespondToInvite(inviteId, "accepted"),
+    ]);
   };
 
   const rejectInvite = async (inviteId: string, notifItemId?: string) => {
@@ -319,7 +354,10 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     if (notifItemId) await removeNotificationItem(notifItemId);
     await pushInviteResponseToInbox({ fromName: "You", habit: invite.habit, accepted: false });
     await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
-    await sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: false });
+    await Promise.all([
+      sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: false }),
+      apiRespondToInvite(inviteId, "rejected"),
+    ]);
   };
 
   const archivePact = async (pactId: string) => {
