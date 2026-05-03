@@ -1,15 +1,16 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond } from "./types";
+import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond, PactInvite } from "./types";
 import { generateWalletAddress, generateFakeTxHash, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter, generateUsername, isCheckedInToday } from "./pactEngine";
 import { generatePhrase, storeAddressForPhrase, lookupAddressByPhrase, loadWalletMetadata, storeWalletMetadata } from "./mnemonic";
-import { scheduleInviteNotification, sendInviteResponseNotification } from "@/hooks/useReminderNotification";
+import { scheduleInviteNotification, sendInviteResponseNotification, pushInviteToInbox, pushInviteResponseToInbox, removeNotificationItem } from "@/hooks/useReminderNotification";
 
 type PactsContextType = {
   wallet: Wallet | null;
   pacts: Pact[];
   activity: ActivityEvent[];
   leaderboard: LeaderboardEntry[];
+  invites: PactInvite[];
   hasSeenOnboarding: boolean;
   themeMode: "Light" | "Dark";
   completeOnboarding: () => Promise<void>;
@@ -23,8 +24,9 @@ type PactsContextType = {
   archivePact: (pactId: string) => Promise<void>;
   resetAll: () => Promise<void>;
   restoreWallet: (phrase: string[]) => Promise<"ok" | "not_found">;
-  acceptInvite: (pactId: string) => Promise<void>;
-  rejectInvite: (pactId: string) => Promise<void>;
+  sendInvite: (params: { toName: string; habit: string; stakePerDay: number; durationDays: number }) => Promise<void>;
+  acceptInvite: (inviteId: string, notifItemId?: string) => Promise<void>;
+  rejectInvite: (inviteId: string, notifItemId?: string) => Promise<void>;
   isLoading: boolean;
   pendingWin: PartnerMissEvent | null;
   dismissPendingWin: () => void;
@@ -60,6 +62,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const [pacts, setPacts] = useState<Pact[]>([]);
   const [activity, setActivity] = useState<ActivityEvent[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+  const [invites, setInvites] = useState<PactInvite[]>([]);
   const [hasSeenOnboarding, setHasSeenOnboarding] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [pendingWin, setPendingWin] = useState<PartnerMissEvent | null>(null);
@@ -96,6 +99,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         setPacts(data.pacts || []);
         setActivity(data.activity || []);
         setLeaderboard(data.leaderboard || []);
+        setInvites(data.invites || []);
         setHasSeenOnboarding(data.hasSeenOnboarding || false);
         setThemeModeState(data.themeMode === "Light" ? "Light" : "Dark");
       }
@@ -115,6 +119,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const demoPacts: Pact[] = [];
     const demoActivity: ActivityEvent[] = [];
     const demoLeaderboard: LeaderboardEntry[] = [];
+    const demoInvites: PactInvite[] = [];
     const phrase = generatePhrase(newWallet.address);
     await storeAddressForPhrase(phrase, newWallet.address);
     await storeWalletMetadata(newWallet.address, { username: newWallet.username });
@@ -122,8 +127,9 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setPacts(demoPacts);
     setActivity(demoActivity);
     setLeaderboard(demoLeaderboard);
+    setInvites(demoInvites);
     setHasSeenOnboarding(true);
-    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, hasSeenOnboarding: true, themeMode });
+    await saveData({ wallet: newWallet, pacts: demoPacts, activity: demoActivity, leaderboard: demoLeaderboard, invites: demoInvites, hasSeenOnboarding: true, themeMode });
   };
 
   const createPact = async (pact: Omit<Pact, "id" | "status" | "checkIns" | "currentDay">): Promise<string> => {
@@ -133,7 +139,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const newActivities = [newActivity, ...activity];
     setPacts(newPacts);
     setActivity(newActivities);
-    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, invites, hasSeenOnboarding, themeMode });
     return newPact.id;
   };
 
@@ -160,7 +166,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updatedActivity = [...newActivities, ...activity];
     setPacts(newPacts);
     setActivity(updatedActivity);
-    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, invites, hasSeenOnboarding, themeMode });
   };
 
   const simulateTick = async (): Promise<PartnerMissEvent[]> => {
@@ -187,7 +193,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setPacts(updatedPacts);
     setActivity(updatedActivity);
     setPendingWin(wins[0]);
-    await saveData({ wallet: updatedWallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet: updatedWallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, invites, hasSeenOnboarding, themeMode });
     return wins;
   };
 
@@ -202,7 +208,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updatedActivity = [newActivity, ...activity];
     setPacts(updatedPacts);
     setActivity(updatedActivity);
-    await saveData({ wallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts: updatedPacts, activity: updatedActivity, leaderboard, invites, hasSeenOnboarding, themeMode });
     return newBond;
   };
 
@@ -216,7 +222,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const updated: Wallet = { ...wallet, ...cleaned };
     setWallet(updated);
     await storeWalletMetadata(updated.address, { username: updated.username });
-    await saveData({ wallet: updated, pacts, activity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet: updated, pacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode });
   };
 
   const deposit = async (amount: number) => {
@@ -227,7 +233,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const newActivity = [newEvent, ...activity];
     setWallet(updated);
     setActivity(newActivity);
-    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, invites, hasSeenOnboarding, themeMode });
   };
 
   const withdraw = async (amount: number, receiverAddress: string): Promise<boolean> => {
@@ -239,26 +245,87 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const newActivity = [newEvent, ...activity];
     setWallet(updated);
     setActivity(newActivity);
-    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, invites, hasSeenOnboarding, themeMode });
     return true;
   };
 
-  const acceptInvite = async (pactId: string) => {
-    const pact = pacts.find((p) => p.id === pactId);
-    if (!pact) return;
-    await sendInviteResponseNotification({ from: pact.partnerName, habit: pact.habit, accepted: true });
+  const sendInvite = async (params: { toName: string; habit: string; stakePerDay: number; durationDays: number }) => {
+    if (!wallet) return;
+    const newInvite: PactInvite = {
+      id: Math.random().toString(36).slice(2),
+      fromAddress: wallet.address,
+      fromName: wallet.username ?? "You",
+      toName: params.toName.trim(),
+      habit: params.habit.trim(),
+      stakePerDay: params.stakePerDay,
+      durationDays: params.durationDays,
+      sentAt: Date.now(),
+      status: "pending",
+    };
+    const updatedInvites = [newInvite, ...invites];
+    setInvites(updatedInvites);
+    await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
+    // Simulate the invite arriving on the recipient's device (single-device demo)
+    await pushInviteToInbox({
+      inviteId: newInvite.id,
+      fromName: newInvite.fromName,
+      habit: newInvite.habit,
+      stakePerDay: newInvite.stakePerDay,
+      durationDays: newInvite.durationDays,
+    });
   };
 
-  const rejectInvite = async (pactId: string) => {
-    const pact = pacts.find((p) => p.id === pactId);
-    if (!pact) return;
-    await sendInviteResponseNotification({ from: pact.partnerName, habit: pact.habit, accepted: false });
+  const acceptInvite = async (inviteId: string, notifItemId?: string) => {
+    const invite = invites.find((i) => i.id === inviteId);
+    if (!invite) return;
+    // Create a real pact from the accepted invite
+    const newPact: Pact = {
+      id: Math.random().toString(36).substr(2, 9),
+      partnerAddress: invite.fromAddress,
+      partnerName: invite.fromName,
+      habit: invite.habit,
+      stakePerDay: invite.stakePerDay,
+      durationDays: invite.durationDays,
+      startDate: Date.now(),
+      status: "active",
+      checkIns: {},
+      currentDay: 1,
+    };
+    const newPacts = [newPact, ...pacts];
+    const newActivityEvent: ActivityEvent = {
+      id: Math.random().toString(36).substr(2, 9),
+      pactId: newPact.id,
+      type: "pact_created",
+      timestamp: Date.now(),
+      message: `Accepted pact invite from ${invite.fromName}: ${invite.habit}`,
+      txHash: generateFakeTxHash(),
+    };
+    const updatedInvites = invites.map((i) => i.id === inviteId ? { ...i, status: "accepted" as const } : i);
+    const updatedActivity = [newActivityEvent, ...activity];
+    setPacts(newPacts);
+    setActivity(updatedActivity);
+    setInvites(updatedInvites);
+    if (notifItemId) await removeNotificationItem(notifItemId);
+    await pushInviteResponseToInbox({ fromName: "You", habit: invite.habit, accepted: true });
+    await saveData({ wallet, pacts: newPacts, activity: updatedActivity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
+    await sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: true });
+  };
+
+  const rejectInvite = async (inviteId: string, notifItemId?: string) => {
+    const invite = invites.find((i) => i.id === inviteId);
+    if (!invite) return;
+    const updatedInvites = invites.map((i) => i.id === inviteId ? { ...i, status: "rejected" as const } : i);
+    setInvites(updatedInvites);
+    if (notifItemId) await removeNotificationItem(notifItemId);
+    await pushInviteResponseToInbox({ fromName: "You", habit: invite.habit, accepted: false });
+    await saveData({ wallet, pacts, activity, leaderboard, invites: updatedInvites, hasSeenOnboarding, themeMode });
+    await sendInviteResponseNotification({ from: invite.fromName, habit: invite.habit, accepted: false });
   };
 
   const archivePact = async (pactId: string) => {
     const updatedPacts = pacts.map((p) => p.id === pactId ? { ...p, status: "archived" as const } : p);
     setPacts(updatedPacts);
-    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, hasSeenOnboarding, themeMode });
+    await saveData({ wallet, pacts: updatedPacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode });
   };
 
   const resetAll = async () => {
@@ -267,6 +334,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setPacts([]);
     setActivity([]);
     setLeaderboard([]);
+    setInvites([]);
     setHasSeenOnboarding(false);
   };
 
@@ -279,19 +347,20 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     setPacts([]);
     setActivity([]);
     setLeaderboard([]);
+    setInvites([]);
     setHasSeenOnboarding(true);
     await storeWalletMetadata(address, { username: restoredWallet.username });
-    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], hasSeenOnboarding: true, themeMode });
+    await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], invites: [], hasSeenOnboarding: true, themeMode });
     return "ok";
   };
 
   const setThemeMode = async (mode: "Light" | "Dark") => {
     setThemeModeState(mode);
-    await saveData({ wallet, pacts, activity, leaderboard, hasSeenOnboarding, themeMode: mode });
+    await saveData({ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode: mode });
   };
 
   return (
-    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, hasSeenOnboarding, themeMode, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, acceptInvite, rejectInvite, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone, setThemeMode }}>
+    <PactsContext.Provider value={{ wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, themeMode, completeOnboarding, createPact, checkIn, simulateTick, placeBond, updateWallet, deposit, withdraw, archivePact, resetAll, restoreWallet, sendInvite, acceptInvite, rejectInvite, isLoading, pendingWin, dismissPendingWin, pendingMilestone, dismissPendingMilestone, setThemeMode }}>
       {children}
     </PactsContext.Provider>
   );

@@ -8,12 +8,16 @@ const NOTIF_ID_KEY = "@ss_notif_id";
 const INVITE_ID_KEY = "@ss_invite_notif_id";
 const NOTIF_INBOX_KEY = "@ss_notification_inbox";
 
+export type NotificationItemType = "invite" | "invite_response" | "general";
+
 export type NotificationItem = {
   id: string;
   title: string;
   body: string;
   createdAt: number;
   read: boolean;
+  type?: NotificationItemType;
+  inviteId?: string;
 };
 
 async function readInbox(): Promise<NotificationItem[]> {
@@ -29,7 +33,7 @@ async function readInbox(): Promise<NotificationItem[]> {
 
 async function writeInbox(items: NotificationItem[]): Promise<void> {
   try {
-    await AsyncStorage.setItem(NOTIF_INBOX_KEY, JSON.stringify(items.slice(0, 20)));
+    await AsyncStorage.setItem(NOTIF_INBOX_KEY, JSON.stringify(items.slice(0, 30)));
   } catch {}
 }
 
@@ -39,14 +43,29 @@ export async function getNotificationInbox(): Promise<NotificationItem[]> {
 
 export async function markNotificationInboxRead(id?: string): Promise<void> {
   const inbox = await readInbox();
-  const next = id ? inbox.map((item) => (item.id === id ? { ...item, read: true } : item)) : inbox.map((item) => ({ ...item, read: true }));
+  const next = id
+    ? inbox.map((item) => (item.id === id ? { ...item, read: true } : item))
+    : inbox.map((item) => ({ ...item, read: true }));
   await writeInbox(next);
 }
 
-async function pushNotificationItem(item: Omit<NotificationItem, "id" | "createdAt" | "read">): Promise<void> {
+export async function removeNotificationItem(id: string): Promise<void> {
   const inbox = await readInbox();
-  const next = [{ ...item, id: Math.random().toString(36).slice(2), createdAt: Date.now(), read: false }, ...inbox];
-  await writeInbox(next);
+  await writeInbox(inbox.filter((item) => item.id !== id));
+}
+
+async function pushNotificationItem(
+  item: Omit<NotificationItem, "id" | "createdAt" | "read">
+): Promise<string> {
+  const inbox = await readInbox();
+  const newItem: NotificationItem = {
+    ...item,
+    id: Math.random().toString(36).slice(2),
+    createdAt: Date.now(),
+    read: false,
+  };
+  await writeInbox([newItem, ...inbox]);
+  return newItem.id;
 }
 
 async function getNotifications() {
@@ -69,6 +88,35 @@ export async function requestReminderPermission(): Promise<boolean> {
   }
 }
 
+export async function pushInviteToInbox(params: {
+  inviteId: string;
+  fromName: string;
+  habit: string;
+  stakePerDay: number;
+  durationDays: number;
+}): Promise<void> {
+  await pushNotificationItem({
+    title: `${params.fromName} sent you a pact invite`,
+    body: `${params.habit} · ${params.stakePerDay} MON/day · ${params.durationDays} days`,
+    type: "invite",
+    inviteId: params.inviteId,
+  });
+}
+
+export async function pushInviteResponseToInbox(params: {
+  fromName: string;
+  habit: string;
+  accepted: boolean;
+}): Promise<void> {
+  await pushNotificationItem({
+    title: params.accepted ? "Pact accepted 🎉" : "Pact invite declined",
+    body: params.accepted
+      ? `${params.fromName} accepted your ${params.habit} invite. Streak starts now!`
+      : `${params.fromName} declined your ${params.habit} invite.`,
+    type: "invite_response",
+  });
+}
+
 export async function scheduleInviteNotification(params: {
   from: string;
   habit: string;
@@ -89,6 +137,7 @@ export async function scheduleInviteNotification(params: {
     await pushNotificationItem({
       title: "Pact invite sent",
       body: `${params.from} invited you to ${params.habit} for ${params.duration} days.`,
+      type: "general",
     });
   } catch (e) {
     console.warn("scheduleInviteNotification failed:", e);
@@ -118,6 +167,7 @@ export async function sendInviteResponseNotification(params: {
       body: params.accepted
         ? `${params.from} accepted your invite for ${params.habit}.`
         : `${params.from} rejected your invite for ${params.habit}.`,
+      type: "invite_response",
     });
   } catch (e) {
     console.warn("sendInviteResponseNotification failed:", e);

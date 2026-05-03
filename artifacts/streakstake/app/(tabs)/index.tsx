@@ -28,6 +28,7 @@ import { getCountdownRisk, getMillisUntilMidnight, getSuddenDeath, getStreakInte
 import { useDailyTick } from "@/hooks/useDailyTick";
 import { TxHashLink } from "@/components/TxHashLink";
 import { getNotificationInbox, markNotificationInboxRead, NotificationItem } from "@/hooks/useReminderNotification";
+import { ScrollView as RNScrollView } from "react-native";
 
 const COMMUNITY_ACTIVITY = [
   { id: "c1", type: "check_in", message: "NovaRay locked in a 12-day reading pact.", timestamp: Date.now() - 12 * 60 * 1000, name: "NovaRay" },
@@ -38,7 +39,7 @@ const COMMUNITY_ACTIVITY = [
 ];
 
 export default function HomeScreen() {
-  const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
+  const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin, acceptInvite, rejectInvite, invites } = usePacts();
   const pacts = allPacts.filter((p) => p.status !== "archived");
   const archivedCount = allPacts.filter((p) => p.status === "archived").length;
   useDailyTick();
@@ -434,16 +435,66 @@ export default function HomeScreen() {
                 <Text style={[styles.inboxClose, { color: colors.mutedForeground }]}>Close</Text>
               </TouchableOpacity>
             </View>
-            {notifications.length === 0 ? (
-              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No notifications yet.</Text>
-            ) : (
-              notifications.map((item) => (
-                <View key={item.id} style={[styles.notifItem, { borderColor: colors.border, backgroundColor: item.read ? colors.card : colors.secondary }]}>
-                  <Text style={[styles.notifTitle, { color: colors.text }]}>{item.title}</Text>
-                  <Text style={[styles.notifBody, { color: colors.mutedForeground }]}>{item.body}</Text>
-                </View>
-              ))
-            )}
+            <RNScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 360 }}>
+              {notifications.length === 0 ? (
+                <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No notifications yet.</Text>
+              ) : (
+                notifications.map((item) => {
+                  const isInvite = item.type === "invite" && item.inviteId;
+                  const invite = isInvite ? invites.find((inv) => inv.id === item.inviteId) : null;
+                  const isPending = invite?.status === "pending";
+                  return (
+                    <View
+                      key={item.id}
+                      style={[
+                        styles.notifItem,
+                        {
+                          borderColor: isInvite && isPending ? colors.primary + "55" : colors.border,
+                          backgroundColor: item.read ? colors.card : colors.secondary,
+                        },
+                      ]}
+                    >
+                      {isInvite && isPending && (
+                        <View style={[styles.inviteBadge, { backgroundColor: colors.primary + "18" }]}>
+                          <Feather name="mail" size={11} color={colors.primary} />
+                          <Text style={[styles.inviteBadgeText, { color: colors.primary }]}>PACT INVITE</Text>
+                        </View>
+                      )}
+                      <Text style={[styles.notifTitle, { color: colors.text }]}>{item.title}</Text>
+                      <Text style={[styles.notifBody, { color: colors.mutedForeground }]}>{item.body}</Text>
+                      {isInvite && isPending && invite && (
+                        <View style={styles.inviteActions}>
+                          <TouchableOpacity
+                            onPress={async () => {
+                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                              await acceptInvite(invite.id, item.id);
+                              const inbox = await getNotificationInbox();
+                              setNotifications(inbox);
+                            }}
+                            style={[styles.inviteAcceptBtn, { backgroundColor: colors.primary }]}
+                          >
+                            <Feather name="check" size={13} color="#fff" />
+                            <Text style={styles.inviteAcceptText}>Accept</Text>
+                          </TouchableOpacity>
+                          <TouchableOpacity
+                            onPress={async () => {
+                              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                              await rejectInvite(invite.id, item.id);
+                              const inbox = await getNotificationInbox();
+                              setNotifications(inbox);
+                            }}
+                            style={[styles.inviteRejectBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
+                          >
+                            <Feather name="x" size={13} color={colors.mutedForeground} />
+                            <Text style={[styles.inviteRejectText, { color: colors.mutedForeground }]}>Decline</Text>
+                          </TouchableOpacity>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
+              )}
+            </RNScrollView>
           </View>
         </View>
       )}
@@ -630,7 +681,14 @@ const styles = StyleSheet.create({
   inboxHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   inboxTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
   inboxClose: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  notifItem: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 4 },
+  notifItem: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 4, marginBottom: 8 },
   notifTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
   notifBody: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  inviteBadge: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, marginBottom: 4 },
+  inviteBadgeText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
+  inviteActions: { flexDirection: "row", gap: 8, marginTop: 10 },
+  inviteAcceptBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12 },
+  inviteAcceptText: { color: "#fff", fontSize: 13, fontFamily: "Inter_700Bold" },
+  inviteRejectBtn: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, borderRadius: 12, borderWidth: 1 },
+  inviteRejectText: { fontSize: 13, fontFamily: "Inter_700Bold" },
 });

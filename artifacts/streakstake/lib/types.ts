@@ -69,3 +69,17 @@ export type LeaderboardEntry = {
   value: number;
   label: string;
 };
+
+export type InviteStatus = "pending" | "accepted" | "rejected";
+
+export type PactInvite = {
+  id: string;
+  fromAddress: string;
+  fromName: string;
+  toName: string;
+  habit: string;
+  stakePerDay: number;
+  durationDays: number;
+  sentAt: number;
+  status: InviteStatus;
+};

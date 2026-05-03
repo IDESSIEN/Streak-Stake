@@ -14,7 +14,7 @@ const DEFAULT_HANDLE = "@sophiagoals";
 const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80";
 
 export default function ProfileScreen() {
-  const { wallet, pacts, activity, updateWallet, deposit, withdraw, themeMode, setThemeMode } = usePacts();
+  const { wallet, pacts, activity, updateWallet, deposit, withdraw, themeMode, setThemeMode, sendInvite } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [username, setUsername] = React.useState("sophiagoals");
@@ -28,6 +28,39 @@ export default function ProfileScreen() {
   const [withdrawSheetOpen, setWithdrawSheetOpen] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
   const [checkInTime, setCheckInTime] = React.useState("09:00 UTC");
+  const [inviteModalOpen, setInviteModalOpen] = React.useState(false);
+  const [inviteToName, setInviteToName] = React.useState("");
+  const [inviteHabit, setInviteHabit] = React.useState("");
+  const [inviteStake, setInviteStake] = React.useState("1");
+  const [inviteDuration, setInviteDuration] = React.useState("30");
+  const [inviteSending, setInviteSending] = React.useState(false);
+
+  const onSendInvite = async () => {
+    if (!inviteToName.trim() || !inviteHabit.trim()) {
+      Alert.alert("Missing fields", "Enter a recipient username and habit.");
+      return;
+    }
+    const stake = parseFloat(inviteStake);
+    const duration = parseInt(inviteDuration, 10);
+    if (!stake || stake <= 0 || !duration || duration <= 0) {
+      Alert.alert("Invalid values", "Stake and duration must be positive numbers.");
+      return;
+    }
+    setInviteSending(true);
+    try {
+      await sendInvite({ toName: inviteToName.trim(), habit: inviteHabit.trim(), stakePerDay: stake, durationDays: duration });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setInviteModalOpen(false);
+      setInviteToName("");
+      setInviteHabit("");
+      setInviteStake("1");
+      setInviteDuration("30");
+      Alert.alert("Invite sent!", `${inviteToName.trim()} will see your invite in their notifications.`);
+    } finally {
+      setInviteSending(false);
+    }
+  };
+
   React.useEffect(() => {
     setUsername(wallet?.username ?? "sophiagoals");
     setAvatarUri(wallet?.avatarUri ?? DEFAULT_AVATAR);
@@ -207,6 +240,14 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
 
+        <TouchableOpacity
+          onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setInviteModalOpen(true); }}
+          style={[styles.inviteBtn, { backgroundColor: colors.card, borderColor: colors.primary + "66" }]}
+        >
+          <Feather name="user-plus" size={16} color={colors.primary} />
+          <Text style={[styles.inviteBtnText, { color: colors.primary }]}>Send Pact Invite</Text>
+        </TouchableOpacity>
+
         <TouchableOpacity onPress={onShareStats} style={[styles.shareStatsBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="share-2" size={16} color={colors.text} />
           <Text style={[styles.shareStatsText, { color: colors.text }]}>Share Stats</Text>
@@ -369,11 +410,93 @@ export default function ProfileScreen() {
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Modal visible={inviteModalOpen} transparent animationType="slide" onRequestClose={() => setInviteModalOpen(false)}>
+        <Pressable style={styles.modalBackdrop} onPress={() => setInviteModalOpen(false)}>
+          <Pressable style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={() => {}}>
+            <View style={styles.inviteModalHeader}>
+              <View style={[styles.inviteModalIcon, { backgroundColor: colors.primary + "20" }]}>
+                <Feather name="user-plus" size={20} color={colors.primary} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.modalTitle, { color: colors.text }]}>Send Pact Invite</Text>
+                <Text style={[styles.modalSub, { color: colors.mutedForeground }]}>Invite someone to stake on a shared habit.</Text>
+              </View>
+            </View>
+
+            <View style={[styles.inviteFieldGroup, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <View style={styles.inviteFieldRow}>
+                <Feather name="at-sign" size={14} color={colors.mutedForeground} />
+                <TextInput
+                  value={inviteToName}
+                  onChangeText={setInviteToName}
+                  placeholder="Recipient username"
+                  placeholderTextColor={colors.mutedForeground}
+                  autoCapitalize="none"
+                  style={[styles.inviteInput, { color: colors.text }]}
+                />
+              </View>
+              <View style={[styles.inviteFieldDivider, { backgroundColor: colors.border }]} />
+              <View style={styles.inviteFieldRow}>
+                <Feather name="zap" size={14} color={colors.mutedForeground} />
+                <TextInput
+                  value={inviteHabit}
+                  onChangeText={setInviteHabit}
+                  placeholder="Habit (e.g. Morning run)"
+                  placeholderTextColor={colors.mutedForeground}
+                  style={[styles.inviteInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.inviteRow}>
+              <View style={[styles.inviteHalfField, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.inviteFieldLabel, { color: colors.mutedForeground }]}>MON / day</Text>
+                <TextInput
+                  value={inviteStake}
+                  onChangeText={setInviteStake}
+                  keyboardType="decimal-pad"
+                  placeholder="1"
+                  placeholderTextColor={colors.mutedForeground}
+                  style={[styles.inviteHalfInput, { color: colors.text }]}
+                />
+              </View>
+              <View style={[styles.inviteHalfField, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                <Text style={[styles.inviteFieldLabel, { color: colors.mutedForeground }]}>Days</Text>
+                <TextInput
+                  value={inviteDuration}
+                  onChangeText={setInviteDuration}
+                  keyboardType="number-pad"
+                  placeholder="30"
+                  placeholderTextColor={colors.mutedForeground}
+                  style={[styles.inviteHalfInput, { color: colors.text }]}
+                />
+              </View>
+            </View>
+
+            <View style={styles.modalActions}>
+              <TouchableOpacity
+                onPress={onSendInvite}
+                disabled={inviteSending}
+                style={[styles.modalBtn, { backgroundColor: colors.primary, opacity: inviteSending ? 0.6 : 1 }]}
+              >
+                <Text style={styles.modalBtnText}>{inviteSending ? "Sending…" : "Send Invite"}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setInviteModalOpen(false)}
+                style={[styles.modalBtn, { backgroundColor: colors.background, borderColor: colors.border }]}
+              >
+                <Text style={[styles.modalBtnText, { color: colors.text }]}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </ScrollView>
   );
 }
 
-function StatCard({ label, value, accent, icon, onPress }: { label: string; value: string; accent: string; icon?: string; onPress: () => void; }) {
+function StatCard({ label, value, accent, icon, onPress }: { label: string; value: string; accent: string; icon?: string; onPress?: () => void; }) {
   const colors = useColors();
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -481,4 +604,16 @@ const styles = StyleSheet.create({
   modalBtnText: { color: "#fff", fontSize: 14, fontFamily: "Inter_800ExtraBold" },
   topSpacer: { height: 2 },
   nameEditor: { marginTop: 12 },
+  inviteBtn: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderRadius: 18, paddingVertical: 14, marginBottom: 12 },
+  inviteBtnText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  inviteModalHeader: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 16 },
+  inviteModalIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  inviteFieldGroup: { borderWidth: 1, borderRadius: 16, marginBottom: 12, overflow: "hidden" },
+  inviteFieldRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, paddingVertical: 14 },
+  inviteFieldDivider: { height: 1, marginHorizontal: 14 },
+  inviteInput: { flex: 1, fontSize: 14, fontFamily: "Inter_500Medium" },
+  inviteRow: { flexDirection: "row", gap: 10, marginBottom: 14 },
+  inviteHalfField: { flex: 1, borderWidth: 1, borderRadius: 14, padding: 14 },
+  inviteFieldLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 6 },
+  inviteHalfInput: { fontSize: 18, fontFamily: "Inter_800ExtraBold" },
 });
