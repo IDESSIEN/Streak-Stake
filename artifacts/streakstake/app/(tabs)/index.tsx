@@ -24,7 +24,6 @@ import Animated, {
 } from "react-native-reanimated";
 import { getSuddenDeath, isCheckedInToday, generateCoachingMessage } from "@/lib/pactEngine";
 import { useDailyTick } from "@/hooks/useDailyTick";
-import { useMarketData, getFngColor } from "@/hooks/useMarketData";
 import { TxHashLink } from "@/components/TxHashLink";
 
 export default function HomeScreen() {
@@ -35,7 +34,6 @@ export default function HomeScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const market = useMarketData();
   const [refreshing, setRefreshing] = React.useState(false);
 
   const onRefresh = React.useCallback(async () => {
@@ -95,44 +93,6 @@ export default function HomeScreen() {
             {wallet.username}
           </Text>
         </View>
-
-        {/* Market data chips */}
-        {market.fng && (
-          <View style={styles.marketRow}>
-            {market.fng && (
-              <View
-                style={[
-                  styles.marketChip,
-                  {
-                    backgroundColor: colors.card,
-                    borderColor: getFngColor(market.fng.value) + "44",
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.marketDot,
-                    { backgroundColor: getFngColor(market.fng.value) },
-                  ]}
-                />
-                <Text style={[styles.marketChipLabel, { color: colors.mutedForeground }]}>
-                  SENTIMENT
-                </Text>
-                <Text
-                  style={[
-                    styles.marketChipValue,
-                    { color: getFngColor(market.fng.value) },
-                  ]}
-                >
-                  {market.fng.label.toUpperCase()}
-                </Text>
-                <Text style={[styles.marketChipSub, { color: colors.mutedForeground }]}>
-                  {market.fng.value}/100
-                </Text>
-              </View>
-            )}
-          </View>
-        )}
 
         {/* Coaching message */}
         <View style={styles.coachingRow}>
@@ -664,29 +624,6 @@ const styles = StyleSheet.create({
   logoTitle: { fontSize: 18, fontFamily: "Inter_700Bold", lineHeight: 20 },
   logoSub: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 1, letterSpacing: 0.6 },
   usernameGreet: { fontSize: 13, fontFamily: "Inter_500Medium" },
-
-  marketRow: {
-    flexDirection: "row",
-    paddingHorizontal: 20,
-    gap: 10,
-    marginBottom: 14,
-  },
-  marketChip: {
-    flex: 1,
-    padding: 12,
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 3,
-  },
-  marketDot: { width: 6, height: 6, borderRadius: 3 },
-  marketChipLabel: {
-    fontSize: 9,
-    fontFamily: "Inter_700Bold",
-    letterSpacing: 1.2,
-    marginTop: 2,
-  },
-  marketChipValue: { fontSize: 15, fontFamily: "Inter_700Bold" },
-  marketChipSub: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
 
   coachingRow: {
     flexDirection: "row",
