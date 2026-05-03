@@ -46,11 +46,23 @@ export default function ProfileScreen() {
     const winRate = checked > 0 ? Math.round((wins / checked) * 100) : 0;
     return { completed, streak, netMon, winRate };
   }, [activity, pacts]);
-  const recentPacts = [
-    { id: "1", title: "Morning Run Streak 🔥", sub: "01.3 de mpm", icon: "flame" as const },
-    { id: "2", title: "No Sugar Challenge ✨", sub: "01.5 de mpm", icon: "check-circle" as const },
-    { id: "3", title: "Cold Shower Pact", sub: "01.1 de mpm", icon: "zap" as const },
-  ];
+  const historyItems = React.useMemo(
+    () =>
+      activity
+        .filter((item) => item.pactId !== "wallet")
+        .slice(0, 6)
+        .map((item) => {
+          const pact = pacts.find((entry) => entry.id === item.pactId);
+          return {
+            id: item.id,
+            title: pact?.habit ?? item.message,
+            sub: new Date(item.timestamp).toLocaleString(),
+            icon: item.type === "check_in" ? ("check-circle" as const) : item.type === "milestone" ? ("award" as const) : ("zap" as const),
+            txHash: item.txHash,
+          };
+        }),
+    [activity, pacts]
+  );
 
   const copyAddress = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -180,18 +192,18 @@ export default function ProfileScreen() {
         </TouchableOpacity>
 
         <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Pacts</Text>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>History</Text>
         </View>
-        {recentPacts.map((pact) => (
-          <View key={pact.id} style={[styles.pactCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+        {historyItems.map((item) => (
+          <View key={item.id} style={[styles.pactCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={[styles.pactIcon, { backgroundColor: colors.primary + "22" }]}>
-              <Feather name={pact.icon} size={18} color={colors.primary} />
+              <Feather name={item.icon} size={18} color={colors.primary} />
             </View>
             <View style={styles.pactCopy}>
-              <Text style={[styles.pactTitle, { color: colors.text }]}>{pact.title}</Text>
-              <Text style={[styles.pactSub, { color: colors.mutedForeground }]}>{pact.sub}</Text>
+              <Text style={[styles.pactTitle, { color: colors.text }]}>{item.title}</Text>
+              <Text style={[styles.pactSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+              {item.txHash ? <TxHashLink txHash={item.txHash} /> : null}
             </View>
-            <Feather name="arrow-up-right" size={18} color={colors.mutedForeground} />
           </View>
         ))}
 
