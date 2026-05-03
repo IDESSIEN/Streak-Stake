@@ -16,6 +16,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
+import { Share } from "react-native";
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -52,6 +53,7 @@ export default function HomeScreen() {
     [pacts, activity, wallet?.balance]
   );
   const unreadCount = notifications.filter((item) => !item.read).length;
+  const friendlyActivity = React.useMemo(() => activity.slice(0, 4), [activity]);
 
   React.useEffect(() => {
     let mounted = true;
@@ -128,6 +130,42 @@ export default function HomeScreen() {
               </View>
             )}
           </TouchableOpacity>
+        </View>
+
+        <View style={styles.section}>
+          <View style={styles.sectionRow}>
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Feed</Text>
+            <Text style={[styles.feedHint, { color: colors.mutedForeground }]}>Friendly updates</Text>
+          </View>
+          {friendlyActivity.length === 0 ? (
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>Your feed will light up as you create and check in.</Text>
+          ) : (
+            <View style={styles.feedList}>
+              {friendlyActivity.map((item) => (
+                <View key={item.id} style={[styles.feedCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  <View style={[styles.feedIcon, { backgroundColor: colors.primary + "18" }]}>
+                    <Feather name={item.type === "check_in" ? "check-circle" : item.type === "milestone" ? "award" : "zap"} size={14} color={colors.primary} />
+                  </View>
+                  <View style={styles.feedContent}>
+                    <Text style={[styles.feedTitle, { color: colors.text }]}>
+                      {item.type === "check_in"
+                        ? "Nice work — check-in complete."
+                        : item.type === "milestone"
+                        ? "Milestone unlocked."
+                        : item.message}
+                    </Text>
+                    <Text style={[styles.feedBody, { color: colors.mutedForeground }]} numberOfLines={2}>
+                      {item.type === "check_in"
+                        ? item.message
+                        : item.type === "milestone"
+                        ? "That streak is getting serious."
+                        : "Keep the momentum going."}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
         </View>
 
         <View style={styles.coachingRow}>
@@ -323,6 +361,17 @@ export default function HomeScreen() {
                     )}
                   </View>
                 </View>
+                {act.type === "milestone" && (
+                  <TouchableOpacity
+                    onPress={async () => {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                      await Share.share({ message: `${act.message} on StreakStake. Keep the streak alive.` });
+                    }}
+                    style={[styles.shareMiniBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
+                  >
+                    <Feather name="share-2" size={14} color={colors.mutedForeground} />
+                  </TouchableOpacity>
+                )}
                 {act.amount && (
                   <Text style={[styles.activityAmount, { color: colors.accent }]}>+{act.amount} MON</Text>
                 )}
@@ -482,6 +531,13 @@ const styles = StyleSheet.create({
   coachingText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19, fontStyle: "italic" },
   section: { marginBottom: 32 },
   sectionTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginHorizontal: 20, marginBottom: 16 },
+  feedHint: { fontSize: 12, fontFamily: "Inter_500Medium", marginRight: 20, marginBottom: 16 },
+  feedList: { gap: 10, paddingHorizontal: 20 },
+  feedCard: { flexDirection: "row", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1 },
+  feedIcon: { width: 32, height: 32, borderRadius: 10, alignItems: "center", justifyContent: "center" },
+  feedContent: { flex: 1, gap: 3 },
+  feedTitle: { fontSize: 14, fontFamily: "Inter_700Bold", lineHeight: 19 },
+  feedBody: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
   heroCard: { marginHorizontal: 20, padding: 24, borderRadius: 20, borderWidth: 1, alignItems: "center" },
   heroTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 20 },
   heroBtn: { paddingVertical: 16, paddingHorizontal: 48, borderRadius: 100 },
@@ -512,6 +568,7 @@ const styles = StyleSheet.create({
   activityTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
   activityDot: { fontSize: 12 },
   activityAmount: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  shareMiniBtn: { width: 34, height: 34, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center", marginTop: 2 },
   archiveLink: { fontSize: 13, fontFamily: "Inter_500Medium" },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", paddingHorizontal: 20 },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },

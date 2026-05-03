@@ -108,6 +108,13 @@ export default function PactDetailScreen() {
             <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
               <Feather name="arrow-left" size={24} color={colors.text} />
             </TouchableOpacity>
+            <TouchableOpacity
+              onPress={handleShareCard}
+              style={[styles.backBtn, { marginLeft: "auto", flexDirection: "row", gap: 8, width: "auto", paddingHorizontal: 14 }]}
+            >
+              <Feather name="share-2" size={18} color={colors.text} />
+              <Text style={[styles.shareTopText, { color: colors.text }]}>{sharing ? "Sharing" : "Share"}</Text>
+            </TouchableOpacity>
           </View>
           <View style={styles.heroContent}>
             <LinearGradient colors={[c1, c2]} style={styles.avatar} />
