@@ -14,7 +14,7 @@ export default function SuccessScreen() {
   const colors = useColors();
   const router = useRouter();
   const { pactId } = useLocalSearchParams<{ pactId?: string }>();
-  const { pacts, wallet } = usePacts();
+  const { pacts, wallet, acceptInvite, rejectInvite } = usePacts();
   const [shared, setShared] = useState(false);
   const [txHash] = useState(() => generateFakeTxHash());
 
@@ -45,6 +45,16 @@ export default function SuccessScreen() {
         setShared(true);
       }
     } catch {}
+  };
+
+  const handleAccept = async () => {
+    if (!pact) return;
+    await acceptInvite(pact.id);
+  };
+
+  const handleReject = async () => {
+    if (!pact) return;
+    await rejectInvite(pact.id);
   };
 
   return (
@@ -84,6 +94,16 @@ export default function SuccessScreen() {
             </View>
             {!shared && <Feather name="chevron-right" size={16} color={colors.mutedForeground} />}
           </TouchableOpacity>
+        )}
+        {pact && (
+          <View style={styles.responseRow}>
+            <TouchableOpacity onPress={handleAccept} style={[styles.responseBtn, { borderColor: colors.primary }]}>
+              <Text style={[styles.responseText, { color: colors.primary }]}>Accept</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={handleReject} style={[styles.responseBtn, { borderColor: colors.destructive }]}>
+              <Text style={[styles.responseText, { color: colors.destructive }]}>Reject</Text>
+            </TouchableOpacity>
+          </View>
         )}
       </View>
 
@@ -125,6 +145,9 @@ const styles = StyleSheet.create({
   inviteBtnText: { flex: 1 },
   inviteLabel: { fontSize: 15, fontFamily: "Inter_600SemiBold", marginBottom: 2 },
   inviteSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  responseRow: { flexDirection: "row", gap: 12, width: "100%", marginTop: 12 },
+  responseBtn: { flex: 1, borderWidth: 1, borderRadius: 14, paddingVertical: 12, alignItems: "center" },
+  responseText: { fontSize: 14, fontFamily: "Inter_700Bold" },
   footer: { padding: 20, paddingBottom: 40 },
   btnWrapper: { width: "100%" },
   btn: { paddingVertical: 18, borderRadius: 16, alignItems: "center" },

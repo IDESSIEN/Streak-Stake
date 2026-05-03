@@ -5,6 +5,7 @@ import { ReminderSettings } from "./useNotificationSettings";
 import { Pact } from "@/lib/types";
 
 const NOTIF_ID_KEY = "@ss_notif_id";
+const INVITE_ID_KEY = "@ss_invite_notif_id";
 
 async function getNotifications() {
   if (Platform.OS === "web") return null;
@@ -23,6 +24,51 @@ export async function requestReminderPermission(): Promise<boolean> {
     return status === "granted";
   } catch {
     return false;
+  }
+}
+
+export async function scheduleInviteNotification(params: {
+  from: string;
+  habit: string;
+  duration: number;
+}): Promise<void> {
+  const N = await getNotifications();
+  if (!N) return;
+  try {
+    const id = await N.scheduleNotificationAsync({
+      content: {
+        title: "Pact invite sent",
+        body: `${params.from} invited you to ${params.habit} for ${params.duration} days.`,
+        sound: true,
+      },
+      trigger: null,
+    });
+    await AsyncStorage.setItem(INVITE_ID_KEY, id);
+  } catch (e) {
+    console.warn("scheduleInviteNotification failed:", e);
+  }
+}
+
+export async function sendInviteResponseNotification(params: {
+  from: string;
+  habit: string;
+  accepted: boolean;
+}): Promise<void> {
+  const N = await getNotifications();
+  if (!N) return;
+  try {
+    await N.scheduleNotificationAsync({
+      content: {
+        title: params.accepted ? "Pact accepted" : "Pact rejected",
+        body: params.accepted
+          ? `${params.from} accepted your invite for ${params.habit}.`
+          : `${params.from} rejected your invite for ${params.habit}.`,
+        sound: true,
+      },
+      trigger: null,
+    });
+  } catch (e) {
+    console.warn("sendInviteResponseNotification failed:", e);
   }
 }
 
