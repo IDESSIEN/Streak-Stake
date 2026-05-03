@@ -1,0 +1,134 @@
+Uncaught Error
+usePacts must be used within a PactsProvider
+Source
+ 
+ 408 |
+ 
+export
+ 
+function
+ usePacts() {
+ 
+ 409 |
+   
+const
+ context 
+=
+ useContext(
+PactsContext
+)
+;
+>
+ 410 |
+   
+if
+ (
+!
+context) 
+throw
+ 
+new
+ 
+Error
+(
+"usePacts must be used within a PactsProvider"
+)
+;
+ 
+     |
+                       
+^
+ 
+ 411 |
+   
+return
+ context
+;
+ 
+ 412 |
+ }
+ 
+ 413 |
+Call Stack
+usePacts
+lib/PactsContext.tsx:410:23
+useColors
+hooks/useColors.ts:20:33
+ErrorFallback
+components/ErrorFallback.tsx:23:27
+See 11 more frames
+Component Stack
+ErrorFallback
+components/ErrorFallback.tsx:22:8
+ErrorBoundary
+components/ErrorBoundary.tsx:16:8
+div
+<anonymous>:-1:0
+React.forwardRef$argument_0
+node_modules/.pnpm/react-native-web@0.21.2_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/react-native-web/dist/exports/View/index.js:35:25
+NativeSafeAreaProvider
+node_modules/.pnpm/react-native-safe-area-context@5.6.2_react-native@0.81.5_@babel+core@7.29.0_@types+reac_db7e84308fa9a28cdc0cc9a7b78f5e93/node_modules/react-native-safe-area-context/lib/module/NativeSafeAreaProvider.web.js:21:3
+SafeAreaProvider
+node_modules/.pnpm/react-native-safe-area-context@5.6.2_react-native@0.81.5_@babel+core@7.29.0_@types+reac_db7e84308fa9a28cdc0cc9a7b78f5e93/node_modules/react-native-safe-area-context/lib/module/SafeAreaContext.js:15:3
+RootLayout
+app/_layout.tsx:133:16
+Suspense
+<anonymous>:-1:0
+Route
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/Route.js:30:18
+BaseRoute
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/useScreens.js:189:5
+StaticContainer
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/StaticContainer.js:9:16
+EnsureSingleNavigator
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/EnsureSingleNavigator.js:12:3
+SceneView
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/SceneView.js:17:3
+NavigationProvider
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/NavigationProvider.js:17:3
+PreventRemoveProvider
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/PreventRemoveProvider.js:31:3
+NavigationStateListenerProvider
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/useNavigationState.js:23:3
+NavigationContent
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/useComponent.js:6:3
+React.useRef$argument_0
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/useComponent.js:22:5
+Content
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/ExpoRoot.js:161:88
+div
+<anonymous>:-1:0
+React.forwardRef$argument_0
+node_modules/.pnpm/react-native-web@0.21.2_react-dom@19.1.0_react@19.1.0__react@19.1.0/node_modules/react-native-web/dist/exports/View/index.js:35:25
+NativeSafeAreaProvider
+node_modules/.pnpm/react-native-safe-area-context@5.6.2_react-native@0.81.5_@babel+core@7.29.0_@types+reac_db7e84308fa9a28cdc0cc9a7b78f5e93/node_modules/react-native-safe-area-context/lib/module/NativeSafeAreaProvider.web.js:21:3
+SafeAreaProvider
+node_modules/.pnpm/react-native-safe-area-context@5.6.2_react-native@0.81.5_@babel+core@7.29.0_@types+reac_db7e84308fa9a28cdc0cc9a7b78f5e93/node_modules/react-native-safe-area-context/lib/module/SafeAreaContext.js:15:3
+LinkPreviewContextProvider
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/link/preview/LinkPreviewContext.js:7:39
+<anonymous>
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/ExpoRoot.js:74:51
+ThemeProvider
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/theming/ThemeProvider.js:7:3
+EnsureSingleNavigator
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/EnsureSingleNavigator.js:12:3
+BaseNavigationContainer
+node_modules/.pnpm/@react-navigation+core@7.17.2_react@19.1.0/node_modules/@react-navigation/core/lib/module/BaseNavigationContainer.js:72:3
+NavigationContainerInner
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/fork/NavigationContainer.js:33:37
+ContextNavigator
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/ExpoRoot.js:95:29
+ExpoRoot
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/build/ExpoRoot.js:68:30
+_HelmetProvider#constructor
+node_modules/.pnpm/expo-router@6.0.23_@types+react-dom@19.1.11_@types+react@19.1.17__@types+react@19.1.17__abd38177f532ddff11e5834956475527/node_modules/expo-router/vendor/react-helmet-async/lib/index.js:483:5
+App
+<anonymous>:-1:0
+LogBoxStateSubscription#constructor
+node_modules/.pnpm/@expo+metro-runtime@6.1.2_expo@54.0.33_react-dom@19.1.0_react@19.1.0__react-native@0.81_98026a05792048d9871e86202e07ccd2/node_modules/@expo/metro-runtime/src/error-overlay/Data/LogBoxData.tsx:365:7
+ErrorOverlay
+<anonymous>:-1:0
+withDevTools(ErrorOverlay)
+<anonymous>:-1:0
+AppContainer
+shim:react-native-web/dist/exports/AppRegistry/AppContainer.js
