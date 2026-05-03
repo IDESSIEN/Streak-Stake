@@ -97,7 +97,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Market data chips */}
-        {(market.fng || market.eth) && (
+        {market.fng && (
           <View style={styles.marketRow}>
             {market.fng && (
               <View
@@ -128,36 +128,6 @@ export default function HomeScreen() {
                 </Text>
                 <Text style={[styles.marketChipSub, { color: colors.mutedForeground }]}>
                   {market.fng.value}/100
-                </Text>
-              </View>
-            )}
-            {market.eth && (
-              <View
-                style={[
-                  styles.marketChip,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                ]}
-              >
-                <View style={[styles.marketDot, { backgroundColor: "#627EEA" }]} />
-                <Text style={[styles.marketChipLabel, { color: colors.mutedForeground }]}>
-                  ETH
-                </Text>
-                <Text style={[styles.marketChipValue, { color: colors.text }]}>
-                  ${market.eth.price.toLocaleString("en-US", { maximumFractionDigits: 0 })}
-                </Text>
-                <Text
-                  style={[
-                    styles.marketChipSub,
-                    {
-                      color:
-                        market.eth.change24h >= 0
-                          ? "#22C55E"
-                          : colors.destructive,
-                    },
-                  ]}
-                >
-                  {market.eth.change24h >= 0 ? "+" : ""}
-                  {market.eth.change24h.toFixed(2)}%
                 </Text>
               </View>
             )}

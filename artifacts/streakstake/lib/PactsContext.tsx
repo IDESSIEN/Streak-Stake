@@ -17,7 +17,7 @@ type PactsContextType = {
   placeBond: (pactId: string, amount: number) => Promise<Bond | null>;
   updateWallet: (patch: Partial<Pick<Wallet, "username" | "avatarUri">>) => Promise<void>;
   deposit: (amount: number) => Promise<void>;
-  withdraw: (amount: number) => Promise<boolean>;
+  withdraw: (amount: number, receiverAddress: string) => Promise<boolean>;
   archivePact: (pactId: string) => Promise<void>;
   resetAll: () => Promise<void>;
   restoreWallet: (phrase: string[]) => Promise<"ok" | "not_found">;
@@ -95,8 +95,6 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         setActivity(data.activity || []);
         setLeaderboard(data.leaderboard || []);
         setHasSeenOnboarding(data.hasSeenOnboarding || false);
-      } else {
-        // Seed initial data later
       }
     } catch (e) {
       console.error("Failed to load data", e);
@@ -120,8 +118,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       balance: 5.0,
       createdAt: Date.now(),
     };
-    
-    // Seed demo pacts
+
     const demoPacts: Pact[] = [
       {
         id: "demo-1",
@@ -230,7 +227,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       checkIns: {},
       currentDay: 1
     };
-    
+
     const newActivity: ActivityEvent = {
       id: Math.random().toString(36).substr(2, 9),
       pactId: newPact.id,
@@ -242,10 +239,10 @@ export function PactsProvider({ children }: { children: ReactNode }) {
 
     const newPacts = [newPact, ...pacts];
     const newActivities = [newActivity, ...activity];
-    
+
     setPacts(newPacts);
     setActivity(newActivities);
-    
+
     await saveData({ wallet, pacts: newPacts, activity: newActivities, leaderboard, hasSeenOnboarding });
     return newPact.id;
   };
@@ -257,7 +254,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const pact = pacts[pactIndex];
     if (isCheckedInToday(pact)) return;
     const currentDay = pact.currentDay;
-    
+
     const updatedCheckIns = { ...pact.checkIns };
     if (!updatedCheckIns[currentDay]) {
       updatedCheckIns[currentDay] = { you: true, partner: false };
@@ -445,8 +442,8 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     await saveData({ wallet: updated, pacts, activity: newActivity, leaderboard, hasSeenOnboarding });
   };
 
-  const withdraw = async (amount: number): Promise<boolean> => {
-    if (!wallet || amount <= 0) return false;
+  const withdraw = async (amount: number, receiverAddress: string): Promise<boolean> => {
+    if (!wallet || amount <= 0 || !receiverAddress.trim()) return false;
     const rounded = Math.round(amount * 1000) / 1000;
     if (rounded > wallet.balance) return false;
     const updated: Wallet = { ...wallet, balance: Math.round((wallet.balance - rounded) * 1000) / 1000 };
@@ -455,7 +452,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
       pactId: "wallet",
       type: "withdraw",
       timestamp: Date.now(),
-      message: `Withdrew ${rounded.toFixed(3)} MON`,
+      message: `Withdrew ${rounded.toFixed(3)} MON to ${receiverAddress.trim()}`,
       amount: rounded,
       txHash: generateFakeTxHash(),
     };
