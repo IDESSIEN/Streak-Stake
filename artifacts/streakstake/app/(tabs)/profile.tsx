@@ -143,24 +143,6 @@ export default function ProfileScreen() {
         <View style={[styles.heroCardWrap, { marginTop: 4 }]}>
           <TouchableOpacity activeOpacity={0.9} onPress={() => setEditingAvatar(true)} style={[styles.heroCard, { borderColor: colors.border }]}>
             <ExpoImage source={{ uri: avatarUri || DEFAULT_AVATAR }} style={styles.heroImage} contentFit="cover" />
-            <View style={styles.heroOverlay}>
-              <View style={styles.heroOverlayTop}>
-                <View style={[styles.heroBadge, { backgroundColor: colors.primary + "22", borderColor: colors.primary + "55" }]}>
-                  <Text style={[styles.heroBadgeText, { color: colors.primary }]}>Profile</Text>
-                </View>
-                <TouchableOpacity onPress={copyAddress} style={[styles.copyBtn, { backgroundColor: "rgba(255,255,255,0.12)", borderColor: "rgba(255,255,255,0.14)" }]}>
-                  <Feather name="copy" size={14} color="#fff" />
-                </TouchableOpacity>
-              </View>
-              <TouchableOpacity onPress={() => setEditingName(true)} activeOpacity={0.8}>
-                <Text style={styles.heroTitle}>{username || "sophiagoals"}</Text>
-              </TouchableOpacity>
-              <Text style={styles.heroSub}>Tap the portrait to change your avatar</Text>
-              <View style={styles.heroMetaRow}>
-                <Text style={styles.heroAddress}>{walletAddress}</Text>
-                <Text style={styles.heroBalance}>{balanceText}</Text>
-              </View>
-            </View>
           </TouchableOpacity>
 
           {editingAvatar && (
