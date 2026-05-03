@@ -234,30 +234,27 @@ export default function ProfileScreen() {
         <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.settingGroup}>
             <Text style={[styles.settingGroupTitle, { color: colors.text }]}>Preferences</Text>
-            <View style={styles.settingItem}>
-              <View>
+            <View style={styles.cardGrid}>
+              <TouchableOpacity style={[styles.settingCardMini, { backgroundColor: colors.background, borderColor: colors.border }]} activeOpacity={0.85}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>Default Check-in Time</Text>
                 <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>UTC-based reminder target</Text>
-              </View>
-              <TextInput value={checkInTime} onChangeText={setCheckInTime} placeholder="09:00 UTC" placeholderTextColor={colors.mutedForeground} style={[styles.settingInput, { color: colors.text, backgroundColor: colors.background, borderColor: colors.border }]} />
-            </View>
-            <View style={[styles.settingDivider, { backgroundColor: colors.border }]} />
-            <View style={styles.settingItem}>
-              <View>
+                <TextInput value={checkInTime} onChangeText={setCheckInTime} placeholder="09:00 UTC" placeholderTextColor={colors.mutedForeground} style={[styles.settingCardInput, { color: colors.text, backgroundColor: colors.card, borderColor: colors.border }]} />
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.settingCardMini, { backgroundColor: colors.background, borderColor: colors.border }]} activeOpacity={0.85}>
                 <Text style={[styles.settingLabel, { color: colors.text }]}>Theme</Text>
                 <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Light or Dark mode</Text>
-              </View>
-              <View style={[styles.segment, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                {(["Light", "Dark"] as const).map((mode) => (
-                  <TouchableOpacity
-                    key={mode}
-                    onPress={() => setThemeMode(mode)}
-                    style={[styles.segmentBtn, themeMode === mode && { backgroundColor: colors.primary }]}
-                  >
-                    <Text style={[styles.segmentText, { color: themeMode === mode ? "#fff" : colors.text }]}>{mode}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+                <View style={[styles.segment, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                  {(["Light", "Dark"] as const).map((mode) => (
+                    <TouchableOpacity
+                      key={mode}
+                      onPress={() => setThemeMode(mode)}
+                      style={[styles.segmentBtn, themeMode === mode && { backgroundColor: colors.primary }]}
+                    >
+                      <Text style={[styles.segmentText, { color: themeMode === mode ? "#fff" : colors.text }]}>{mode}</Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </TouchableOpacity>
             </View>
           </View>
 
@@ -265,11 +262,7 @@ export default function ProfileScreen() {
 
           <View style={styles.settingGroup}>
             <Text style={[styles.settingGroupTitle, { color: colors.text }]}>Account</Text>
-            <View style={styles.settingItem}>
-              <View>
-                <Text style={[styles.settingLabel, { color: colors.text }]}>Reset Profile</Text>
-                <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Restore defaults for the local profile</Text>
-              </View>
+            <View style={styles.cardGrid}>
               <TouchableOpacity
                 onPress={async () => {
                   setCheckInTime("09:00 UTC");
@@ -279,17 +272,15 @@ export default function ProfileScreen() {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   Alert.alert("Reset", "Settings and profile were reset.");
                 }}
-                style={[styles.resetAction, { borderColor: colors.border }]}
+                style={[styles.settingCardMini, { backgroundColor: colors.background, borderColor: colors.border }]}
+                activeOpacity={0.85}
               >
-                <Text style={[styles.resetActionText, { color: colors.text }]}>Reset</Text>
+                <Text style={[styles.settingLabel, { color: colors.text }]}>Reset Profile</Text>
+                <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Restore defaults for the local profile</Text>
+                <View style={[styles.cardActionPill, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                  <Text style={[styles.cardActionText, { color: colors.text }]}>Reset</Text>
+                </View>
               </TouchableOpacity>
-            </View>
-            <View style={styles.settingDivider} />
-            <View style={styles.settingItem}>
-              <View>
-                <Text style={[styles.settingLabel, { color: colors.text }]}>Delete Account</Text>
-                <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Remove local data from this device</Text>
-              </View>
               <TouchableOpacity
                 onPress={() =>
                   Alert.alert(
@@ -309,9 +300,14 @@ export default function ProfileScreen() {
                     ]
                   )
                 }
-                style={[styles.deleteAction, { backgroundColor: colors.destructive }]}
+                style={[styles.settingCardMini, { backgroundColor: colors.background, borderColor: colors.border }]}
+                activeOpacity={0.85}
               >
-                <Text style={styles.deleteActionText}>Delete</Text>
+                <Text style={[styles.settingLabel, { color: colors.text }]}>Delete Account</Text>
+                <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Remove local data from this device</Text>
+                <View style={[styles.cardActionPill, { borderColor: colors.destructive, backgroundColor: colors.destructive + "16" }]}>
+                  <Text style={[styles.cardActionText, { color: colors.destructive }]}>Delete</Text>
+                </View>
               </TouchableOpacity>
             </View>
           </View>
@@ -441,6 +437,11 @@ const styles = StyleSheet.create({
   pactTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
   pactSub: { marginTop: 3, fontSize: 12, fontFamily: "Inter_500Medium" },
   settingsCard: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 22 },
+  cardGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  settingCardMini: { width: "48.5%", borderWidth: 1, borderRadius: 18, padding: 14, gap: 8, minHeight: 132 },
+  settingCardInput: { width: "100%", borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, fontSize: 14, fontFamily: "Inter_600SemiBold", marginTop: 4 },
+  cardActionPill: { alignSelf: "flex-start", borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 8, marginTop: 4 },
+  cardActionText: { fontSize: 13, fontFamily: "Inter_800ExtraBold" },
   stateBadge: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, fontSize: 12, fontFamily: "Inter_700Bold", textTransform: "capitalize" },
   settingRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 14 },
   settingLabel: { fontSize: 15, fontFamily: "Inter_700Bold" },
