@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   RefreshControl,
   Platform,
+  Linking,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
@@ -25,6 +26,9 @@ import Animated, {
 import { getSuddenDeath, isCheckedInToday, generateCoachingMessage } from "@/lib/pactEngine";
 import { useDailyTick } from "@/hooks/useDailyTick";
 import { TxHashLink } from "@/components/TxHashLink";
+
+const MONAD_EXPLORER = "https://testnet.monadexplorer.com";
+const MONAD_FAUCET = "https://faucet.monad.xyz";
 
 export default function HomeScreen() {
   const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
@@ -52,6 +56,11 @@ export default function HomeScreen() {
     return <View style={[styles.container, { backgroundColor: colors.background }]} />;
   }
 
+  const openUrl = async (url: string) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Linking.openURL(url);
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {pendingWin && (
@@ -78,7 +87,6 @@ export default function HomeScreen() {
           />
         }
       >
-        {/* Header */}
         <View style={styles.header}>
           <View style={styles.logoLockup}>
             <View style={[styles.logoMark, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "40" }]}>
@@ -94,7 +102,6 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Coaching message */}
         <View style={styles.coachingRow}>
           <Feather name="activity" size={12} color={colors.primary} />
           <Text style={[styles.coachingText, { color: colors.mutedForeground }]} numberOfLines={2}>
@@ -102,7 +109,58 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        {/* Today */}
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Monad Native</Text>
+          <View style={styles.monadGrid}>
+            <TouchableOpacity
+              style={[styles.monadCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+              onPress={() => openUrl(`${MONAD_EXPLORER}/address/${wallet.address}`)}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.monadIcon, { backgroundColor: colors.primary + "22" }]}>
+                <Feather name="compass" size={18} color={colors.primary} />
+              </View>
+              <Text style={[styles.monadCardTitle, { color: colors.text }]}>Explorer</Text>
+              <Text style={[styles.monadCardSub, { color: colors.mutedForeground }]}>View wallet on Monad Testnet</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.monadCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+              onPress={() => openUrl(MONAD_FAUCET)}
+              activeOpacity={0.8}
+            >
+              <View style={[styles.monadIcon, { backgroundColor: colors.accent + "22" }]}>
+                <Feather name="droplet" size={18} color={colors.accent} />
+              </View>
+              <Text style={[styles.monadCardTitle, { color: colors.text }]}>Faucet</Text>
+              <Text style={[styles.monadCardSub, { color: colors.mutedForeground }]}>Top up test MON fast</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Network Status</Text>
+          <View style={styles.networkRow}>
+            <View style={[styles.networkCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.statusDot, { backgroundColor: "#22C55E" }]} />
+              <Text style={[styles.networkValue, { color: colors.text }]}>Monad Testnet</Text>
+              <Text style={[styles.networkSub, { color: colors.mutedForeground }]}>Live and ready</Text>
+            </View>
+            <View style={[styles.networkCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={[styles.statusDot, { backgroundColor: colors.primary }]} />
+              <Text style={[styles.networkValue, { color: colors.text }]}>{wallet.balance.toFixed(2)} MON</Text>
+              <Text style={[styles.networkSub, { color: colors.mutedForeground }]}>Wallet balance</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>On-chain proof</Text>
+          <View style={[styles.proofCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+            <Ionicons name="flash" size={18} color={colors.primary} />
+            <Text style={[styles.proofText, { color: colors.text }]}>Every check-in and miss is recorded with a tx hash.</Text>
+          </View>
+        </View>
+
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Today</Text>
           {pacts.length > 0 ? (
@@ -132,22 +190,10 @@ export default function HomeScreen() {
                       <View
                         style={[styles.heroSdDot, { backgroundColor: colors.primary }]}
                       />
-                      <Text style={[styles.heroSdText, { color: colors.primary }]}>
-                        ALL CLEAR FOR TODAY
-                      </Text>
+                      <Text style={[styles.heroSdText, { color: colors.primary }]}>ALL CLEAR FOR TODAY</Text>
                     </View>
-                    <Ionicons
-                      name="flame"
-                      size={32}
-                      color={colors.primary}
-                      style={{ marginBottom: 8 }}
-                    />
-                    <Text
-                      style={[
-                        styles.heroTitle,
-                        { color: colors.text, textAlign: "center" },
-                      ]}
-                    >
+                    <Ionicons name="flame" size={32} color={colors.primary} style={{ marginBottom: 8 }} />
+                    <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
                       {pacts.length === 1
                         ? "Streak protected. Next check-in unlocks at midnight."
                         : `${pacts.length}/${pacts.length} done. Next check-ins unlock at midnight.`}
@@ -167,31 +213,12 @@ export default function HomeScreen() {
                   ]}
                 >
                   {heroSD && (
-                    <View
-                      style={[
-                        styles.heroSdPill,
-                        { backgroundColor: colors.destructive + "22" },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.heroSdDot,
-                          { backgroundColor: colors.destructive },
-                        ]}
-                      />
-                      <Text
-                        style={[styles.heroSdText, { color: colors.destructive }]}
-                      >
-                        SUDDEN DEATH · {heroSD.daysLeft}d LEFT
-                      </Text>
+                    <View style={[styles.heroSdPill, { backgroundColor: colors.destructive + "22" }]}>
+                      <View style={[styles.heroSdDot, { backgroundColor: colors.destructive }]} />
+                      <Text style={[styles.heroSdText, { color: colors.destructive }]}>SUDDEN DEATH · {heroSD.daysLeft}d LEFT</Text>
                     </View>
                   )}
-                  <Text
-                    style={[
-                      styles.heroTitle,
-                      { color: colors.text, textAlign: "center" },
-                    ]}
-                  >
+                  <Text style={[styles.heroTitle, { color: colors.text, textAlign: "center" }]}>
                     {heroSD
                       ? `Don't blink. ${heroPact.habit} costs ${heroSD.yourStake.toFixed(2)} MON if you miss.`
                       : pendingPacts.length === 1
@@ -205,49 +232,28 @@ export default function HomeScreen() {
                     }}
                   >
                     <LinearGradient
-                      colors={
-                        heroSD ? ["#dc2626", "#7f1d1d"] : [colors.primary, "#6B4FE8"]
-                      }
+                      colors={heroSD ? ["#dc2626", "#7f1d1d"] : [colors.primary, "#6B4FE8"]}
                       style={styles.heroBtn}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                     >
-                      <Text style={styles.heroBtnText}>
-                        {heroSD ? "SAVE THE STREAK" : "CHECK IN"}
-                      </Text>
+                      <Text style={styles.heroBtnText}>{heroSD ? "SAVE THE STREAK" : "CHECK IN"}</Text>
                     </LinearGradient>
                   </TouchableOpacity>
                 </View>
               );
             })()
           ) : (
-            <View
-              style={[
-                styles.heroCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons
-                name="flame"
-                size={32}
-                color={colors.accent}
-                style={{ marginBottom: 8 }}
-              />
-              <Text style={[styles.heroTitle, { color: colors.text }]}>
-                No active pacts yet. Create one to get started.
-              </Text>
+            <View style={[styles.heroCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+              <Ionicons name="flame" size={32} color={colors.accent} style={{ marginBottom: 8 }} />
+              <Text style={[styles.heroTitle, { color: colors.text }]}>No active pacts yet. Create one to get started.</Text>
               <TouchableOpacity
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                   router.push("/create");
                 }}
               >
-                <LinearGradient
-                  colors={[colors.primary, "#6B4FE8"]}
-                  style={styles.heroBtn}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                >
+                <LinearGradient colors={[colors.primary, "#6B4FE8"]} style={styles.heroBtn} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }}>
                   <Text style={styles.heroBtnText}>CREATE PACT</Text>
                 </LinearGradient>
               </TouchableOpacity>
@@ -255,150 +261,60 @@ export default function HomeScreen() {
           )}
         </View>
 
-        {/* Tools */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Tools</Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.toolsScroll}
-          >
-            <ToolCard
-              icon="wind"
-              label="Meditate"
-              sub="10 min breathing session"
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push("/tools/meditation");
-              }}
-              colors={colors}
-            />
-            <ToolCard
-              icon="edit-3"
-              label="Journal"
-              sub="Daily 100-word reflection"
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push("/tools/journal");
-              }}
-              colors={colors}
-            />
-            <ToolCard
-              icon="droplet"
-              label="Hydrate"
-              sub="Track 8 glasses per day"
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                router.push("/tools/hydration");
-              }}
-              colors={colors}
-            />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.toolsScroll}>
+            <ToolCard icon="wind" label="Meditate" sub="10 min breathing session" onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/tools/meditation"); }} colors={colors} />
+            <ToolCard icon="edit-3" label="Journal" sub="Daily 100-word reflection" onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/tools/journal"); }} colors={colors} />
+            <ToolCard icon="droplet" label="Hydrate" sub="Track 8 glasses per day" onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); router.push("/tools/hydration"); }} colors={colors} />
           </ScrollView>
         </View>
 
-        {/* Active Pacts */}
         {pacts.length > 0 && (
           <View style={styles.section}>
             <View style={[styles.sectionRow, { marginBottom: 0 }]}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Active Pacts</Text>
               {archivedCount > 0 && (
                 <TouchableOpacity onPress={() => router.push("/(tabs)/history")} activeOpacity={0.7}>
-                  <Text style={[styles.archiveLink, { color: colors.mutedForeground }]}>
-                    {archivedCount} archived
-                  </Text>
+                  <Text style={[styles.archiveLink, { color: colors.mutedForeground }]}>{archivedCount} archived</Text>
                 </TouchableOpacity>
               )}
             </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.pactsScroll}
-            >
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.pactsScroll}>
               {pacts.map((pact) => {
                 const cardSd = getSuddenDeath(pact);
                 const doneToday = isCheckedInToday(pact);
                 return (
-                  <TouchableOpacity
-                    key={pact.id}
-                    onPress={() => router.push(`/pact/${pact.id}`)}
-                  >
+                  <TouchableOpacity key={pact.id} onPress={() => router.push(`/pact/${pact.id}`)}>
                     <View
                       style={[
                         styles.pactCard,
                         {
                           backgroundColor: colors.card,
-                          borderColor: cardSd.active
-                            ? colors.destructive
-                            : colors.border,
+                          borderColor: cardSd.active ? colors.destructive : colors.border,
                           borderWidth: cardSd.active ? 1.5 : 1,
                         },
                       ]}
                     >
                       {cardSd.active ? (
-                        <View
-                          style={[
-                            styles.pactSdTag,
-                            { backgroundColor: colors.destructive + "22" },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.pactSdDot,
-                              { backgroundColor: colors.destructive },
-                            ]}
-                          />
-                          <Text
-                            style={[
-                              styles.pactSdText,
-                              { color: colors.destructive },
-                            ]}
-                          >
-                            SUDDEN DEATH
-                          </Text>
+                        <View style={[styles.pactSdTag, { backgroundColor: colors.destructive + "22" }]}>
+                          <View style={[styles.pactSdDot, { backgroundColor: colors.destructive }]} />
+                          <Text style={[styles.pactSdText, { color: colors.destructive }]}>SUDDEN DEATH</Text>
                         </View>
                       ) : doneToday ? (
-                        <View
-                          style={[
-                            styles.pactSdTag,
-                            { backgroundColor: colors.primary + "22" },
-                          ]}
-                        >
+                        <View style={[styles.pactSdTag, { backgroundColor: colors.primary + "22" }]}>
                           <Feather name="check" size={11} color={colors.primary} />
-                          <Text
-                            style={[styles.pactSdText, { color: colors.primary }]}
-                          >
-                            DONE TODAY
-                          </Text>
+                          <Text style={[styles.pactSdText, { color: colors.primary }]}>DONE TODAY</Text>
                         </View>
                       ) : null}
-                      <Text style={[styles.pactHabit, { color: colors.text }]}>
-                        {pact.habit}
-                      </Text>
-                      <Text
-                        style={[
-                          styles.pactPartner,
-                          { color: colors.mutedForeground },
-                        ]}
-                      >
-                        w/ {pact.partnerName}
-                      </Text>
+                      <Text style={[styles.pactHabit, { color: colors.text }]}>{pact.habit}</Text>
+                      <Text style={[styles.pactPartner, { color: colors.mutedForeground }]}>w/ {pact.partnerName}</Text>
                       <View style={styles.pactFooter}>
-                        <Text
-                          style={[
-                            styles.pactStreak,
-                            {
-                              color: cardSd.active
-                                ? colors.destructive
-                                : colors.accent,
-                            },
-                          ]}
-                        >
+                        <Text style={[styles.pactStreak, { color: cardSd.active ? colors.destructive : colors.accent }]}>
                           Day {pact.currentDay} of {pact.durationDays}
                         </Text>
                         <Text style={[styles.pactStake, { color: colors.text }]}>
-                          {cardSd.active
-                            ? `${cardSd.yourStake.toFixed(2)} 2x`
-                            : `${pact.stakePerDay} MON/day`}
+                          {cardSd.active ? `${cardSd.yourStake.toFixed(2)} 2x` : `${pact.stakePerDay} MON/day`}
                         </Text>
                       </View>
                     </View>
@@ -409,37 +325,20 @@ export default function HomeScreen() {
           </View>
         )}
 
-        {/* Activity */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Activity</Text>
           {activity.length === 0 ? (
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              No activity yet. Create a pact to get started.
-            </Text>
+            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No activity yet. Create a pact to get started.</Text>
           ) : (
             activity.slice(0, 5).map((act) => (
               <View key={act.id} style={styles.activityItem}>
-                <View
-                  style={[
-                    styles.activityIcon,
-                    { backgroundColor: colors.secondary },
-                  ]}
-                >
+                <View style={[styles.activityIcon, { backgroundColor: colors.secondary }]}>
                   <Feather name="zap" size={16} color={colors.primary} />
                 </View>
                 <View style={styles.activityContent}>
-                  <Text style={[styles.activityMsg, { color: colors.text }]}>
-                    {act.message}
-                  </Text>
+                  <Text style={[styles.activityMsg, { color: colors.text }]}>{act.message}</Text>
                   <View style={styles.activityMeta}>
-                    <Text
-                      style={[
-                        styles.activityTime,
-                        { color: colors.mutedForeground },
-                      ]}
-                    >
-                      Recently
-                    </Text>
+                    <Text style={[styles.activityTime, { color: colors.mutedForeground }]}>Recently</Text>
                     {act.txHash && (
                       <>
                         <Text style={[styles.activityDot, { color: colors.mutedForeground }]}>·</Text>
@@ -449,9 +348,7 @@ export default function HomeScreen() {
                   </View>
                 </View>
                 {act.amount && (
-                  <Text style={[styles.activityAmount, { color: colors.accent }]}>
-                    +{act.amount} MON
-                  </Text>
+                  <Text style={[styles.activityAmount, { color: colors.accent }]}>+{act.amount} MON</Text>
                 )}
               </View>
             ))
@@ -477,12 +374,7 @@ function ToolCard({
 }) {
   return (
     <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
-      <View
-        style={[
-          styles.toolCard,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}
-      >
+      <View style={[styles.toolCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
         <View style={[styles.toolIcon, { backgroundColor: colors.primary + "22" }]}>
           <Feather name={icon as any} size={22} color={colors.primary} />
         </View>
@@ -532,25 +424,15 @@ function WinBanner({
   }));
 
   return (
-    <Animated.View
-      style={[bannerStyles.wrap, { top: topInset }, style]}
-      pointerEvents="box-none"
-    >
+    <Animated.View style={[bannerStyles.wrap, { top: topInset }, style]} pointerEvents="box-none">
       <TouchableOpacity activeOpacity={0.92} onPress={onDismiss} style={bannerStyles.touch}>
-        <LinearGradient
-          colors={[colors.accent, "#E9531C"]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={bannerStyles.banner}
-        >
+        <LinearGradient colors={[colors.accent, "#E9531C"]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={bannerStyles.banner}>
           <View style={bannerStyles.iconBubble}>
             <Ionicons name="flame" size={22} color="#fff" />
           </View>
           <View style={bannerStyles.textCol}>
             <Text style={bannerStyles.title}>{partnerName} missed a day</Text>
-            <Text style={bannerStyles.subtitle} numberOfLines={1}>
-              {habit}
-            </Text>
+            <Text style={bannerStyles.subtitle} numberOfLines={1}>{habit}</Text>
           </View>
           <View style={bannerStyles.amountPill}>
             <Text style={bannerStyles.amountText}>+{amount.toFixed(2)} MON</Text>
@@ -562,44 +444,15 @@ function WinBanner({
 }
 
 const bannerStyles = StyleSheet.create({
-  wrap: { position: "absolute", left: 16, right: 16, zIndex: 50 },
+  wrap: { position: "absolute", left: 16, right: 16, zIndex: 20 },
   touch: { width: "100%" },
-  banner: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 14,
-    paddingVertical: 14,
-    borderRadius: 18,
-    gap: 12,
-    shadowColor: "#FF6B35",
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 10,
-  },
-  iconBubble: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(0,0,0,0.22)",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  banner: { borderRadius: 18, padding: 14, flexDirection: "row", alignItems: "center", gap: 12 },
+  iconBubble: { width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" },
   textCol: { flex: 1 },
   title: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 15 },
-  subtitle: {
-    color: "rgba(255,255,255,0.85)",
-    fontFamily: "Inter_500Medium",
-    fontSize: 13,
-    marginTop: 2,
-  },
-  amountPill: {
-    backgroundColor: "rgba(0,0,0,0.28)",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-  },
-  amountText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 14 },
+  subtitle: { color: "rgba(255,255,255,0.85)", fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 2 },
+  amountPill: { backgroundColor: "rgba(255,255,255,0.14)", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999 },
+  amountText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 13 },
 });
 
 const styles = StyleSheet.create({
@@ -624,126 +477,53 @@ const styles = StyleSheet.create({
   logoTitle: { fontSize: 18, fontFamily: "Inter_700Bold", lineHeight: 20 },
   logoSub: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 1, letterSpacing: 0.6 },
   usernameGreet: { fontSize: 13, fontFamily: "Inter_500Medium" },
-
-  coachingRow: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 8,
-    paddingHorizontal: 20,
-    marginBottom: 24,
-  },
-  coachingText: {
-    flex: 1,
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    lineHeight: 19,
-    fontStyle: "italic",
-  },
-
+  coachingRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 20, marginBottom: 24 },
+  coachingText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19, fontStyle: "italic" },
   section: { marginBottom: 32 },
-  sectionTitle: {
-    fontSize: 20,
-    fontFamily: "Inter_700Bold",
-    marginHorizontal: 20,
-    marginBottom: 16,
-  },
-  emptyText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    paddingHorizontal: 20,
-  },
-
-  heroCard: {
-    marginHorizontal: 20,
-    padding: 24,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: "center",
-  },
+  sectionTitle: { fontSize: 20, fontFamily: "Inter_700Bold", marginHorizontal: 20, marginBottom: 16 },
+  heroCard: { marginHorizontal: 20, padding: 24, borderRadius: 20, borderWidth: 1, alignItems: "center" },
   heroTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 20 },
   heroBtn: { paddingVertical: 16, paddingHorizontal: 48, borderRadius: 100 },
   heroBtnText: { color: "#fff", fontFamily: "Inter_700Bold", fontSize: 16 },
-
+  heroSdPill: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, marginBottom: 14 },
+  heroSdDot: { width: 6, height: 6, borderRadius: 3 },
+  heroSdText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
   toolsScroll: { paddingHorizontal: 20, gap: 14 },
-  toolCard: {
-    width: 160,
-    padding: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-    gap: 10,
-  },
-  toolIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  toolCard: { width: 160, padding: 18, borderRadius: 18, borderWidth: 1, gap: 10 },
+  toolIcon: { width: 44, height: 44, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   toolLabel: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  toolSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
-
-  sectionRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 16 },
-  archiveLink: { fontSize: 13, fontFamily: "Inter_500Medium" },
-  pactsScroll: { paddingHorizontal: 20, gap: 16 },
-  pactCard: { width: 240, padding: 20, borderRadius: 16, borderWidth: 1 },
-  pactHabit: { fontSize: 18, fontFamily: "Inter_600SemiBold", marginBottom: 4 },
-  pactPartner: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    marginBottom: 16,
-  },
-  pactFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginTop: 8,
-  },
-  pactStreak: { fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  pactStake: { fontSize: 14, fontFamily: "Inter_700Bold" },
-
-  activityItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    gap: 16,
-  },
-  activityIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  activityContent: { flex: 1 },
-  activityMsg: { fontSize: 15, fontFamily: "Inter_500Medium", marginBottom: 2 },
-  activityMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
-  activityTime: { fontSize: 13, fontFamily: "Inter_400Regular" },
-  activityDot: { fontSize: 13 },
-  activityAmount: { fontSize: 15, fontFamily: "Inter_700Bold" },
-
-  heroSdPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    alignSelf: "center",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 100,
-    marginBottom: 12,
-  },
-  heroSdDot: { width: 7, height: 7, borderRadius: 3.5 },
-  heroSdText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 1 },
-  pactSdTag: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    alignSelf: "flex-start",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    marginBottom: 10,
-  },
+  toolSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  monadGrid: { flexDirection: "row", gap: 12, paddingHorizontal: 20 },
+  monadCard: { flex: 1, padding: 16, borderRadius: 18, borderWidth: 1, gap: 10 },
+  monadIcon: { width: 40, height: 40, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  monadCardTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  monadCardSub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 16 },
+  networkRow: { flexDirection: "row", gap: 12, paddingHorizontal: 20 },
+  networkCard: { flex: 1, padding: 16, borderRadius: 18, borderWidth: 1, gap: 8 },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  networkValue: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  networkSub: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  proofCard: { marginHorizontal: 20, padding: 16, borderRadius: 18, borderWidth: 1, flexDirection: "row", gap: 10, alignItems: "center" },
+  proofText: { flex: 1, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
+  sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
+  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", paddingHorizontal: 20 },
+  pactsScroll: { paddingHorizontal: 20, gap: 12 },
+  pactCard: { width: 220, padding: 16, borderRadius: 18, borderWidth: 1, gap: 10 },
+  pactSdTag: { flexDirection: "row", alignItems: "center", gap: 6, alignSelf: "flex-start", paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   pactSdDot: { width: 6, height: 6, borderRadius: 3 },
-  pactSdText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 1 },
+  pactSdText: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.8 },
+  pactHabit: { fontSize: 17, fontFamily: "Inter_700Bold" },
+  pactPartner: { fontSize: 12, fontFamily: "Inter_500Medium" },
+  pactFooter: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 8 },
+  pactStreak: { fontSize: 12, fontFamily: "Inter_700Bold" },
+  pactStake: { fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  activityItem: { flexDirection: "row", alignItems: "flex-start", gap: 12, paddingHorizontal: 20, paddingVertical: 12 },
+  activityIcon: { width: 36, height: 36, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  activityContent: { flex: 1, gap: 6 },
+  activityMsg: { fontSize: 14, fontFamily: "Inter_500Medium", lineHeight: 20 },
+  activityMeta: { flexDirection: "row", alignItems: "center", gap: 6 },
+  activityTime: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  activityDot: { fontSize: 12 },
+  activityAmount: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  archiveLink: { fontSize: 13, fontFamily: "Inter_500Medium" },
 });
