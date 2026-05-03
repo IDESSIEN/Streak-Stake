@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Wallet, Pact, ActivityEvent, LeaderboardEntry, Bond } from "./types";
 import { generateWalletAddress, generateFakeTxHash, computePactPnL, getPartnerStake, getSuddenDeath, generateSupporter, generateUsername, isCheckedInToday } from "./pactEngine";
-import { generatePhrase, storeAddressForPhrase, lookupAddressByPhrase } from "./mnemonic";
+import { generatePhrase, storeAddressForPhrase, lookupAddressByPhrase, loadWalletMetadata, storeWalletMetadata } from "./mnemonic";
 import { scheduleInviteNotification, sendInviteResponseNotification } from "@/hooks/useReminderNotification";
 
 type PactsContextType = {
@@ -85,7 +85,8 @@ export function PactsProvider({ children }: { children: ReactNode }) {
         const data = JSON.parse(dataStr);
         let walletData: Wallet | null = data.wallet ?? null;
         if (walletData && !walletData.username) {
-          walletData = { ...walletData, username: generateUsername() };
+          const meta = await loadWalletMetadata(walletData.address);
+          walletData = { ...walletData, username: meta?.username ?? generateUsername() };
           await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify({ ...data, wallet: walletData }));
         }
         setWallet(walletData);
@@ -112,6 +113,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     const demoLeaderboard: LeaderboardEntry[] = [];
     const phrase = generatePhrase(newWallet.address);
     await storeAddressForPhrase(phrase, newWallet.address);
+    await storeWalletMetadata(newWallet.address, { username: newWallet.username });
     setWallet(newWallet);
     setPacts(demoPacts);
     setActivity(demoActivity);
@@ -209,6 +211,7 @@ export function PactsProvider({ children }: { children: ReactNode }) {
     }
     const updated: Wallet = { ...wallet, ...cleaned };
     setWallet(updated);
+    await storeWalletMetadata(updated.address, { username: updated.username });
     await saveData({ wallet: updated, pacts, activity, leaderboard, hasSeenOnboarding });
   };
 
@@ -266,12 +269,14 @@ export function PactsProvider({ children }: { children: ReactNode }) {
   const restoreWallet = async (phrase: string[]): Promise<"ok" | "not_found"> => {
     const address = await lookupAddressByPhrase(phrase);
     if (!address) return "not_found";
-    const restoredWallet: Wallet = { address, username: generateUsername(), balance: 5.0, createdAt: Date.now() };
+    const meta = await loadWalletMetadata(address);
+    const restoredWallet: Wallet = { address, username: meta?.username ?? generateUsername(), balance: 5.0, createdAt: Date.now() };
     setWallet(restoredWallet);
     setPacts([]);
     setActivity([]);
     setLeaderboard([]);
     setHasSeenOnboarding(true);
+    await storeWalletMetadata(address, { username: restoredWallet.username });
     await saveData({ wallet: restoredWallet, pacts: [], activity: [], leaderboard: [], hasSeenOnboarding: true });
     return "ok";
   };

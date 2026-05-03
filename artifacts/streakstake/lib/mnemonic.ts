@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const BACKUP_KEY_PREFIX = "@ss_phrase_";
 const PHRASE_INDEX_PREFIX = "@ss_pid_";
+const METADATA_PREFIX = "@ss_meta_";
 
 const WORDS = [
   "able","about","above","absent","absorb","abstract","access","acid","action","actor",
@@ -99,6 +100,10 @@ function phraseIndexKey(words: string[]): string {
   return PHRASE_INDEX_PREFIX + words.join("_");
 }
 
+function metadataKey(address: string): string {
+  return METADATA_PREFIX + address;
+}
+
 export async function storeAddressForPhrase(words: string[], address: string): Promise<void> {
   try {
     await AsyncStorage.setItem(phraseIndexKey(words), address);
@@ -108,6 +113,21 @@ export async function storeAddressForPhrase(words: string[], address: string): P
 export async function lookupAddressByPhrase(words: string[]): Promise<string | null> {
   try {
     return await AsyncStorage.getItem(phraseIndexKey(words));
+  } catch {
+    return null;
+  }
+}
+
+export async function storeWalletMetadata(address: string, metadata: { username?: string }): Promise<void> {
+  try {
+    await AsyncStorage.setItem(metadataKey(address), JSON.stringify(metadata));
+  } catch {}
+}
+
+export async function loadWalletMetadata(address: string): Promise<{ username?: string } | null> {
+  try {
+    const stored = await AsyncStorage.getItem(metadataKey(address));
+    return stored ? (JSON.parse(stored) as { username?: string }) : null;
   } catch {
     return null;
   }
