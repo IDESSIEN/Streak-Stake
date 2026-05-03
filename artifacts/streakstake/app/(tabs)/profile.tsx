@@ -21,7 +21,6 @@ export default function ProfileScreen() {
   const [avatarUri, setAvatarUri] = React.useState(DEFAULT_AVATAR);
   const [editingName, setEditingName] = React.useState(false);
   const [editingAvatar, setEditingAvatar] = React.useState(false);
-  const [activeState, setActiveState] = React.useState<"profile" | "settings">("profile");
   const [depositAmount, setDepositAmount] = React.useState("25");
   const [withdrawAmount, setWithdrawAmount] = React.useState("10");
   const [receiverAddress, setReceiverAddress] = React.useState("");
@@ -135,23 +134,9 @@ export default function ProfileScreen() {
       <View style={styles.shell}>
         <View style={styles.headerRow}>
           <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              style={[styles.stateToggle, { backgroundColor: activeState === "profile" ? colors.primary : colors.card, borderColor: colors.border }]}
-              onPress={() => setActiveState("profile")}
-            >
-              <Text style={[styles.stateToggleText, { color: activeState === "profile" ? "#060A08" : colors.text }]}>Profile</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.stateToggle, { backgroundColor: activeState === "settings" ? colors.primary : colors.card, borderColor: colors.border }]}
-              onPress={() => setActiveState("settings")}
-            >
-              <Text style={[styles.stateToggleText, { color: activeState === "settings" ? "#060A08" : colors.text }]}>Settings</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.headerIcon, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={onShareStats}>
-              <Feather name="share-2" size={18} color={colors.text} />
-            </TouchableOpacity>
-          </View>
+          <TouchableOpacity style={[styles.headerIcon, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={onShareStats}>
+            <Feather name="share-2" size={18} color={colors.text} />
+          </TouchableOpacity>
         </View>
 
         <View style={[styles.heroCardWrap, { marginTop: 4 }]}>
@@ -204,63 +189,44 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {activeState === "profile" ? <View style={styles.topSpacer} /> : null}
+        <View style={styles.topSpacer} />
 
-        {activeState === "profile" ? (
-          <>
-            <View style={styles.statsGrid}>
-              <StatCard label="Completed" value={stats.completed.toString()} accent={colors.primary} />
-              <StatCard label="Total Streak" value={`${stats.streak}`} accent={colors.accent} icon="🔥" />
-              <StatCard label="Net MON" value={`+${stats.netMon}`} accent={colors.primary} />
-              <StatCard label="Win Rate" value={`${stats.winRate}%`} accent={colors.accent} icon="🏆" />
+        <View style={styles.statsGrid}>
+          <StatCard label="Completed" value={stats.completed.toString()} accent={colors.primary} />
+          <StatCard label="Total Streak" value={`${stats.streak}`} accent={colors.accent} icon="🔥" />
+          <StatCard label="Net MON" value={`+${stats.netMon}`} accent={colors.primary} />
+          <StatCard label="Win Rate" value={`${stats.winRate}%`} accent={colors.accent} icon="🏆" />
+        </View>
+
+        <View style={styles.actionRow}>
+          <TouchableOpacity onPress={onDeposit} style={[styles.gradientBtn, { backgroundColor: colors.primary }]}>
+            <Text style={styles.gradientBtnText}>Deposit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onWithdraw} style={[styles.gradientBtn, { backgroundColor: colors.accent }]}>
+            <Text style={styles.gradientBtnText}>Withdraw</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity onPress={onShareStats} style={[styles.shareStatsBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Feather name="share-2" size={16} color={colors.text} />
+          <Text style={[styles.shareStatsText, { color: colors.text }]}>Share Stats</Text>
+        </TouchableOpacity>
+
+        <View style={styles.sectionHead}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>History</Text>
+        </View>
+        {historyItems.map((item) => (
+          <View key={item.id} style={[styles.pactCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={[styles.pactIcon, { backgroundColor: colors.primary + "22" }]}>
+              <Feather name={item.icon} size={18} color={colors.primary} />
             </View>
-
-            <View style={styles.actionRow}>
-              <TouchableOpacity onPress={onDeposit} style={[styles.gradientBtn, { backgroundColor: colors.primary }]}>
-                <Text style={styles.gradientBtnText}>Deposit</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={onWithdraw} style={[styles.gradientBtn, { backgroundColor: colors.accent }]}>
-                <Text style={styles.gradientBtnText}>Withdraw</Text>
-              </TouchableOpacity>
-            </View>
-
-            <TouchableOpacity onPress={onShareStats} style={[styles.shareStatsBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
-              <Feather name="share-2" size={16} color={colors.text} />
-              <Text style={[styles.shareStatsText, { color: colors.text }]}>Share Stats</Text>
-            </TouchableOpacity>
-
-            <View style={styles.sectionHead}>
-              <Text style={[styles.sectionTitle, { color: colors.text }]}>History</Text>
-            </View>
-            {historyItems.map((item) => (
-              <View key={item.id} style={[styles.pactCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                <View style={[styles.pactIcon, { backgroundColor: colors.primary + "22" }]}>
-                  <Feather name={item.icon} size={18} color={colors.primary} />
-                </View>
-                <View style={styles.pactCopy}>
-                  <Text style={[styles.pactTitle, { color: colors.text }]}>{item.title}</Text>
-                  <Text style={[styles.pactSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
-                  {item.txHash ? <TxHashLink txHash={item.txHash} /> : null}
-                </View>
-              </View>
-            ))}
-          </>
-        ) : (
-          <View style={[styles.settingsCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.settingGroup}>
-              <Text style={[styles.settingGroupTitle, { color: colors.text }]}>Quick State</Text>
-              <View style={styles.settingItem}>
-                <View>
-                  <Text style={[styles.settingLabel, { color: colors.text }]}>Active Screen State</Text>
-                  <Text style={[styles.settingSub, { color: colors.mutedForeground }]}>Switch between profile and settings</Text>
-                </View>
-                <Text style={[styles.stateBadge, { color: colors.primary, backgroundColor: colors.primary + "18", borderColor: colors.primary + "33" }]}>
-                  {activeState}
-                </Text>
-              </View>
+            <View style={styles.pactCopy}>
+              <Text style={[styles.pactTitle, { color: colors.text }]}>{item.title}</Text>
+              <Text style={[styles.pactSub, { color: colors.mutedForeground }]}>{item.sub}</Text>
+              {item.txHash ? <TxHashLink txHash={item.txHash} /> : null}
             </View>
           </View>
-        )}
+        ))}
 
         <View style={styles.sectionHead}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Settings</Text>
