@@ -119,7 +119,6 @@ export default function ProfileScreen() {
     });
     if (result.canceled || !result.assets[0]?.uri) return;
     setAvatarUri(result.assets[0].uri);
-    setAvatarUrlDraft(result.assets[0].uri);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
   };
 
