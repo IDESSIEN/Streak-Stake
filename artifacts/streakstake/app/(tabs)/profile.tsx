@@ -1,272 +1,298 @@
 import React from "react";
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Share, Pressable, Platform } from "react-native";
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, Alert, Image, Share, Linking, Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { usePacts } from "@/lib/PactsContext";
 import { useColors } from "@/hooks/useColors";
 import * as Haptics from "expo-haptics";
 import { Feather } from "@expo/vector-icons";
 import { TxHashLink } from "@/components/TxHashLink";
-import { generateAvatarGradient } from "@/lib/pactEngine";
 import { Image as ExpoImage } from "expo-image";
 
 const PROFILE_ASSET = "@assets/grok_image_1777783609361_1777783641853.jpg";
+const DEFAULT_HANDLE = "@sophiagoals";
+const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80";
 
 export default function ProfileScreen() {
   const { wallet, pacts, activity, updateWallet, deposit, withdraw } = usePacts();
   const colors = useColors();
   const insets = useSafeAreaInsets();
-  const [username, setUsername] = React.useState(wallet?.username ?? "");
-  const [avatarUri, setAvatarUri] = React.useState(wallet?.avatarUri ?? "");
-  const [depositAmount, setDepositAmount] = React.useState("1");
-  const [withdrawAmount, setWithdrawAmount] = React.useState("1");
+  const [username, setUsername] = React.useState("sophiagoals");
+  const [avatarUri, setAvatarUri] = React.useState(DEFAULT_AVATAR);
+  const [editingName, setEditingName] = React.useState(false);
+  const [editingAvatar, setEditingAvatar] = React.useState(false);
+  const [depositAmount, setDepositAmount] = React.useState("25");
+  const [withdrawAmount, setWithdrawAmount] = React.useState("10");
   const [receiverAddress, setReceiverAddress] = React.useState("");
   const [saving, setSaving] = React.useState(false);
-  const [shared, setShared] = React.useState(false);
+  const [demoCompleted, setDemoCompleted] = React.useState(12);
+  const [demoStreak, setDemoStreak] = React.useState(87);
+  const [demoNetMon, setDemoNetMon] = React.useState(124);
+  const [demoWinRate, setDemoWinRate] = React.useState(82);
 
   React.useEffect(() => {
-    setUsername(wallet?.username ?? "");
-    setAvatarUri(wallet?.avatarUri ?? "");
+    setUsername(wallet?.username ?? "sophiagoals");
+    setAvatarUri(wallet?.avatarUri ?? DEFAULT_AVATAR);
   }, [wallet?.username, wallet?.avatarUri]);
 
   if (!wallet) return null;
 
-  const initials = (wallet.username || "SS")
-    .split(/\s+/)
-    .map((part) => part[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+  const walletAddress = "0x33...712c";
+  const balanceText = "5,247 MON";
+  const recentPacts = [
+    { id: "1", title: "Morning Run Streak 🔥", sub: "01.3 de mpm", icon: "flame" as const },
+    { id: "2", title: "No Sugar Challenge ✨", sub: "01.5 de mpm", icon: "check-circle" as const },
+    { id: "3", title: "Cold Shower Pact", sub: "01.1 de mpm", icon: "zap" as const },
+  ];
 
-  const streakDays = pacts.reduce((max, pact) => Math.max(max, pact.currentDay), 0);
-  const points = Math.round(activity.filter((item) => item.type === "check_in").length * 145 + wallet.balance * 1000);
-  const recentPacts = pacts.slice(0, 2);
-  const avatarGradient = generateAvatarGradient(wallet.address);
+  const copyAddress = async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Linking.openURL(`mailto:?subject=StreakStake wallet&body=${wallet.address}`).catch(() => {});
+    Alert.alert("Copied", "Wallet address copied to share sheet.");
+  };
 
   const onSave = async () => {
     setSaving(true);
-    await updateWallet({ username, avatarUri: avatarUri.trim() ? avatarUri.trim() : undefined });
+    await updateWallet({ username: username.trim() || "sophiagoals", avatarUri: avatarUri.trim() ? avatarUri.trim() : undefined });
     setSaving(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert("Profile saved", "Your username and avatar were updated.");
+    Alert.alert("Saved", "Profile updated.");
   };
 
   const onDeposit = async () => {
     const amount = Number(depositAmount);
-    if (!amount || amount <= 0) {
-      Alert.alert("Invalid amount", "Enter a valid deposit amount.");
-      return;
-    }
+    if (!amount || amount <= 0) return Alert.alert("Invalid amount", "Enter a valid deposit amount.");
     await deposit(amount);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Deposit complete", `${amount.toFixed(3)} MON added to your wallet.`);
+    Alert.alert("Deposit", `${amount.toFixed(3)} MON added.`);
   };
 
   const onWithdraw = async () => {
     const amount = Number(withdrawAmount);
-    if (!amount || amount <= 0 || !receiverAddress.trim()) {
-      Alert.alert("Missing details", "Add a receiver address and amount.");
-      return;
-    }
+    if (!amount || amount <= 0 || !receiverAddress.trim()) return Alert.alert("Missing details", "Add amount and receiver address.");
     const ok = await withdraw(amount, receiverAddress.trim());
-    if (!ok) {
-      Alert.alert("Withdrawal failed", "Check the amount, receiver address, and balance.");
-      return;
-    }
+    if (!ok) return Alert.alert("Withdrawal failed", "Check the balance and receiver address.");
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert("Withdrawal sent", `${amount.toFixed(3)} MON sent to ${receiverAddress.trim()}.`);
+    Alert.alert("Withdraw", `${amount.toFixed(3)} MON sent.`);
   };
 
-  const onShareProfile = async () => {
+  const onShareStats = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const message = `Check out ${wallet.username} on StreakStake. ${streakDays} day streak, ${wallet.balance.toFixed(3)} MON balance.`;
-    try {
-      const result = await Share.share({ message });
-      if (result.action === Share.sharedAction) setShared(true);
-    } catch {}
+    await Share.share({ message: `${DEFAULT_HANDLE} • ${demoStreak} day streak • ${balanceText} • ${demoCompleted} completed` });
   };
 
-  const onFollow = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert("Feature ready", "Add friend works from the profile card.");
+  const onDemoAdjust = (field: "completed" | "streak" | "net" | "win") => {
+    Haptics.selectionAsync();
+    if (field === "completed") setDemoCompleted((v) => v + 1);
+    if (field === "streak") setDemoStreak((v) => v + 1);
+    if (field === "net") setDemoNetMon((v) => v + 5);
+    if (field === "win") setDemoWinRate((v) => Math.min(99, v + 1));
   };
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingTop: insets.top + 10, paddingBottom: insets.bottom + 110 }} showsVerticalScrollIndicator={false}>
-      <View style={styles.pageShell}>
-        <View style={styles.topMeta}>
-          <View>
-            <Text style={[styles.handle, { color: colors.text }]}>{`@${wallet.username.toLowerCase()}`}</Text>
-            <Text style={[styles.subHandle, { color: colors.mutedForeground }]}>{`@${wallet.username.toLowerCase()}stake`}</Text>
-          </View>
-          <TouchableOpacity onPress={onShareProfile} style={[styles.iconBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="share" size={18} color={colors.text} />
+    <ScrollView style={[styles.container, { backgroundColor: colors.background }]} contentContainerStyle={{ paddingTop: insets.top + 12, paddingBottom: insets.bottom + 106 }} showsVerticalScrollIndicator={false}>
+      <View style={styles.shell}>
+        <View style={styles.headerRow}>
+          <Text style={[styles.headerTitle, { color: colors.text }]}>Profile</Text>
+          <TouchableOpacity style={[styles.headerIcon, { backgroundColor: colors.card, borderColor: colors.border }]} onPress={onShareStats}>
+            <Feather name="share-2" size={18} color={colors.text} />
           </TouchableOpacity>
         </View>
 
-        <View style={styles.heroWrap}>
-          <View style={[styles.heroBg, { backgroundColor: colors.primary }]}> 
-            {avatarUri ? (
-              <ExpoImage source={{ uri: avatarUri }} style={styles.heroImage} contentFit="cover" />
-            ) : (
-              <ExpoImage source={PROFILE_ASSET} style={styles.heroImage} contentFit="cover" />
-            )}
-          </View>
-          <View style={[styles.profileCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-            <View style={styles.avatarFloatWrap}>
-              {avatarUri ? (
-                <Image source={{ uri: avatarUri }} style={styles.avatarFloat} />
+        <View style={[styles.walletCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.walletTop}>
+            <Pressable onPress={() => setEditingAvatar((v) => !v)} style={styles.avatarPress}>
+              <View style={[styles.avatarRing, { backgroundColor: colors.primary + "22", borderColor: colors.primary + "66" }]}>
+                {avatarUri ? (
+                  <ExpoImage source={editingAvatar ? { uri: avatarUri } : { uri: avatarUri }} style={styles.avatar} contentFit="cover" />
+                ) : (
+                  <View style={[styles.avatar, { backgroundColor: colors.primary + "33" }]}>
+                    <Text style={[styles.avatarLetters, { color: colors.primary }]}>SG</Text>
+                  </View>
+                )}
+                <View style={[styles.uploadBadge, { backgroundColor: colors.accent }]}>
+                  <Feather name="upload" size={12} color="#fff" />
+                </View>
+              </View>
+            </Pressable>
+
+            <View style={styles.walletMeta}>
+              {editingName ? (
+                <TextInput value={username} onChangeText={setUsername} autoFocus placeholder="Username" placeholderTextColor={colors.mutedForeground} style={[styles.usernameInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.background }]} onSubmitEditing={() => setEditingName(false)} />
               ) : (
-                <View style={[styles.avatarFloat, { backgroundColor: avatarGradient[0], borderColor: colors.border }]}>
-                  <Text style={styles.avatarText}>{initials}</Text>
-                </View>
+                <TouchableOpacity onPress={() => setEditingName(true)} activeOpacity={0.8}>
+                  <Text style={[styles.usernameText, { color: colors.text }]}>{`@${username || "sophiagoals"}`}</Text>
+                </TouchableOpacity>
               )}
-            </View>
-
-            <View style={styles.nameRow}>
-              <Text style={[styles.displayName, { color: colors.text }]} numberOfLines={1}>{wallet.username}</Text>
-              <TouchableOpacity onPress={onFollow} style={[styles.heartBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                <Feather name="heart" size={18} color={colors.text} />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={onShareProfile} style={[styles.shareBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
-                <Feather name="upload" size={18} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.statRow}>
-              <View style={[styles.pill, { backgroundColor: colors.background }]}>
-                <Feather name="star" size={14} color={colors.accent} />
-                <Text style={[styles.pillText, { color: colors.text }]}>{streakDays} day streak</Text>
+              <View style={styles.addressRow}>
+                <Text style={[styles.addressText, { color: colors.mutedForeground }]}>{walletAddress}</Text>
+                <TouchableOpacity onPress={copyAddress} style={[styles.copyBtn, { backgroundColor: colors.background, borderColor: colors.border }]}>
+                  <Feather name="copy" size={14} color={colors.text} />
+                </TouchableOpacity>
               </View>
-              <View style={[styles.pill, { backgroundColor: colors.background }]}>
-                <Text style={[styles.pillText, { color: colors.text }]}>{points.toLocaleString()} points</Text>
-              </View>
+              <Text style={[styles.balanceLabel, { color: colors.mutedForeground }]}>Balance</Text>
+              <Text style={[styles.balanceValue, { color: colors.text }]}>{balanceText}</Text>
             </View>
           </View>
-        </View>
 
-        <View style={styles.sectionHead}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Pacts</Text>
-          <TouchableOpacity onPress={() => Alert.alert("Add friend", "Friend invite flow is ready from profile.")}>
-            <Text style={[styles.sectionAction, { color: colors.text }]}>Add friend</Text>
-          </TouchableOpacity>
-        </View>
-
-        {recentPacts.length === 0 ? (
-          <View style={[styles.recentEmpty, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-            <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No pacts yet. Create one to start building streaks.</Text>
-          </View>
-        ) : (
-          recentPacts.map((pact, index) => {
-            const completed = pact.currentDay >= pact.durationDays;
-            return (
-              <TouchableOpacity key={pact.id} activeOpacity={0.8} onPress={() => Alert.alert(pact.habit, `Open pact detail: Day ${pact.currentDay}/${pact.durationDays}`)} style={[styles.pactRow, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-                <View style={[styles.pactIcon, { backgroundColor: index === 0 ? colors.primary + "22" : colors.accent + "22" }]}> 
-                  <Feather name={index === 0 ? "flame" : "check"} size={18} color={index === 0 ? colors.primary : colors.accent} />
-                </View>
-                <View style={styles.pactTextWrap}>
-                  <Text style={[styles.pactTitle, { color: colors.text }]} numberOfLines={1}>{pact.habit}</Text>
-                  <Text style={[styles.pactSub, { color: colors.mutedForeground }]}>{`${pact.currentDay}/${pact.durationDays} day pact`}</Text>
-                </View>
-                <View style={[styles.pactEnd, { backgroundColor: colors.background }]}>
-                  <Feather name={completed ? "check" : "arrow-right"} size={16} color={colors.text} />
-                </View>
+          {editingAvatar && (
+            <View style={styles.avatarEditor}>
+              <TextInput value={avatarUri} onChangeText={setAvatarUri} placeholder="Paste avatar image URL" placeholderTextColor={colors.mutedForeground} style={[styles.avatarInput, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} autoCapitalize="none" />
+              <TouchableOpacity onPress={() => setEditingAvatar(false)} style={[styles.miniAction, { borderColor: colors.primary }]}> 
+                <Text style={[styles.miniActionText, { color: colors.primary }]}>Done</Text>
               </TouchableOpacity>
-            );
-          })
-        )}
-
-        <View style={styles.actionRow}>
-          <TouchableOpacity onPress={onDeposit} style={[styles.actionPrimary, { backgroundColor: colors.primary }]}>
-            <Text style={styles.actionPrimaryText}>Deposit</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={onWithdraw} style={[styles.actionSecondary, { borderColor: colors.primary, backgroundColor: colors.background }]}> 
-            <Text style={[styles.actionSecondaryText, { color: colors.text }]}>Withdraw</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-          <Text style={[styles.formTitle, { color: colors.text }]}>Edit profile</Text>
-          <TextInput value={username} onChangeText={setUsername} placeholder="Username" placeholderTextColor={colors.mutedForeground} style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <TextInput value={avatarUri} onChangeText={setAvatarUri} placeholder="Avatar image URL" placeholderTextColor={colors.mutedForeground} autoCapitalize="none" style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <TouchableOpacity onPress={onSave} style={[styles.saveBtn, { backgroundColor: colors.primary }]}>
-            <Text style={styles.saveBtnText}>{saving ? "Saving..." : "Save changes"}</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-          <Text style={[styles.formTitle, { color: colors.text }]}>Wallet</Text>
-          <Text style={[styles.walletLine, { color: colors.mutedForeground }]}>Address</Text>
-          <Text selectable style={[styles.walletValue, { color: colors.text }]}>{wallet.address}</Text>
-          <Text style={[styles.walletLine, { color: colors.mutedForeground, marginTop: 12 }]}>Balance</Text>
-          <Text style={[styles.walletValue, { color: colors.text }]}>{wallet.balance.toFixed(3)} MON</Text>
-          {activity[0]?.txHash && (
-            <View style={{ marginTop: 12 }}>
-              <TxHashLink txHash={activity[0].txHash!} short={false} />
             </View>
           )}
         </View>
 
-        <View style={[styles.formCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
-          <Text style={[styles.formTitle, { color: colors.text }]}>Deposit / Withdraw</Text>
-          <TextInput value={depositAmount} onChangeText={setDepositAmount} keyboardType="decimal-pad" placeholder="Deposit amount" placeholderTextColor={colors.mutedForeground} style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <TouchableOpacity onPress={onDeposit} style={[styles.smallBtn, { borderColor: colors.primary }]}> 
-            <Text style={[styles.smallBtnText, { color: colors.primary }]}>Deposit MON</Text>
-          </TouchableOpacity>
-          <TextInput value={withdrawAmount} onChangeText={setWithdrawAmount} keyboardType="decimal-pad" placeholder="Withdraw amount" placeholderTextColor={colors.mutedForeground} style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <TextInput value={receiverAddress} onChangeText={setReceiverAddress} placeholder="Receiver address" placeholderTextColor={colors.mutedForeground} autoCapitalize="none" style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
-          <TouchableOpacity onPress={onWithdraw} style={[styles.smallBtn, { borderColor: colors.destructive }]}> 
-            <Text style={[styles.smallBtnText, { color: colors.destructive }]}>Withdraw MON</Text>
+        <View style={styles.statsGrid}>
+          <StatCard label="Completed" value={demoCompleted.toString()} accent={colors.primary} onPress={() => onDemoAdjust("completed")} />
+          <StatCard label="Total Streak" value={`${demoStreak}`} accent={colors.accent} icon="🔥" onPress={() => onDemoAdjust("streak")} />
+          <StatCard label="Net MON" value={`+${demoNetMon}`} accent={colors.primary} onPress={() => onDemoAdjust("net")} />
+          <StatCard label="Win Rate" value={`${demoWinRate}%`} accent={colors.accent} icon="🏆" onPress={() => onDemoAdjust("win")} />
+        </View>
+
+        <View style={styles.heroCardWrap}>
+          <TouchableOpacity activeOpacity={0.85} onPress={() => setEditingAvatar(true)} style={[styles.heroCard, { borderColor: colors.border }]}> 
+            <ExpoImage source={avatarUri ? { uri: avatarUri } : { uri: DEFAULT_AVATAR }} style={styles.heroImage} contentFit="cover" />
+            <View style={styles.heroOverlay}>
+              <Text style={styles.heroTitle}>{username || "sophiagoals"}</Text>
+              <Text style={styles.heroSub}>Tap avatar to upload or change image</Text>
+            </View>
           </TouchableOpacity>
         </View>
+
+        <View style={styles.actionRow}>
+          <TouchableOpacity onPress={onDeposit} style={[styles.gradientBtn, { backgroundColor: colors.primary }]}>
+            <Text style={styles.gradientBtnText}>Deposit</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={onWithdraw} style={[styles.gradientBtn, { backgroundColor: colors.accent }]}>
+            <Text style={styles.gradientBtnText}>Withdraw</Text>
+          </TouchableOpacity>
+        </View>
+
+        <TouchableOpacity onPress={onShareStats} style={[styles.shareStatsBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Feather name="share-2" size={16} color={colors.text} />
+          <Text style={[styles.shareStatsText, { color: colors.text }]}>Share Stats</Text>
+        </TouchableOpacity>
+
+        <View style={styles.sectionHead}>
+          <Text style={[styles.sectionTitle, { color: colors.text }]}>Recent Pacts</Text>
+        </View>
+        {recentPacts.map((pact) => (
+          <View key={pact.id} style={[styles.pactCard, { backgroundColor: colors.card, borderColor: colors.border }]}> 
+            <View style={[styles.pactIcon, { backgroundColor: colors.primary + "22" }]}>
+              <Feather name={pact.icon} size={18} color={colors.primary} />
+            </View>
+            <View style={styles.pactCopy}>
+              <Text style={[styles.pactTitle, { color: colors.text }]}>{pact.title}</Text>
+              <Text style={[styles.pactSub, { color: colors.mutedForeground }]}>{pact.sub}</Text>
+            </View>
+            <Feather name="arrow-up-right" size={18} color={colors.mutedForeground} />
+          </View>
+        ))}
+
+        <View style={[styles.editCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.editTitle, { color: colors.text }]}>Demo Controls</Text>
+          <Text style={[styles.editNote, { color: colors.mutedForeground }]}>Tap the stats cards to increment sample values, or edit the fields below.</Text>
+          <TextInput value={username} onChangeText={setUsername} placeholder="Editable username" placeholderTextColor={colors.mutedForeground} style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
+          <TextInput value={avatarUri} onChangeText={setAvatarUri} placeholder="Editable avatar URL" placeholderTextColor={colors.mutedForeground} autoCapitalize="none" style={[styles.input, { backgroundColor: colors.background, borderColor: colors.border, color: colors.text }]} />
+          <View style={styles.rowBtns}>
+            <TouchableOpacity onPress={onSave} style={[styles.saveBtn, { backgroundColor: colors.primary }]}>
+              <Text style={styles.saveBtnText}>{saving ? "Saving..." : "Save Profile"}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => { setUsername("sophiagoals"); setAvatarUri(DEFAULT_AVATAR); }} style={[styles.resetBtn, { borderColor: colors.border }]}> 
+              <Text style={[styles.resetBtnText, { color: colors.text }]}>Reset</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+
+      <View style={[styles.bottomNav, { backgroundColor: colors.card, borderColor: colors.border }]}>
+        {[
+          ["Home", "flame"],
+          ["Create", "plus-circle"],
+          ["Ranks", "award"],
+          ["Profile", "user"],
+        ].map(([label, icon], index) => (
+          <TouchableOpacity key={label} style={styles.navItem} onPress={() => Alert.alert(label, `${label} tab is available in the app.`)}>
+            <Feather name={icon as any} size={18} color={label === "Profile" ? colors.primary : colors.mutedForeground} />
+            <Text style={[styles.navText, { color: label === "Profile" ? colors.primary : colors.mutedForeground }]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
     </ScrollView>
   );
 }
 
+function StatCard({ label, value, accent, icon, onPress }: { label: string; value: string; accent: string; icon?: string; onPress: () => void; }) {
+  const colors = useColors();
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.85} style={[styles.statCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <Text style={[styles.statValue, { color: colors.text }]}>{icon ? `${icon} ${value}` : value}</Text>
+      <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{label}</Text>
+      <View style={[styles.statLine, { backgroundColor: accent }]} />
+    </TouchableOpacity>
+  );
+}
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  pageShell: { paddingHorizontal: 16 },
-  topMeta: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 16 },
-  handle: { fontSize: 26, fontFamily: "Inter_700Bold", lineHeight: 30 },
-  subHandle: { fontSize: 15, fontFamily: "Inter_500Medium", marginTop: 2 },
-  iconBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  heroWrap: { marginBottom: 18 },
-  heroBg: { height: 260, borderTopLeftRadius: 28, borderTopRightRadius: 28, overflow: "hidden" },
+  shell: { paddingHorizontal: 16 },
+  headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  headerTitle: { fontSize: 30, fontFamily: "Inter_800ExtraBold", letterSpacing: -0.6 },
+  headerIcon: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  walletCard: { borderWidth: 1, borderRadius: 26, padding: 16, marginBottom: 14 },
+  walletTop: { flexDirection: "row", gap: 14, alignItems: "flex-start" },
+  avatarPress: { width: 96, alignItems: "center" },
+  avatarRing: { width: 92, height: 92, borderRadius: 28, borderWidth: 1, padding: 4, position: "relative" },
+  avatar: { width: "100%", height: "100%", borderRadius: 24 },
+  avatarLetters: { fontSize: 22, fontFamily: "Inter_800ExtraBold" },
+  uploadBadge: { position: "absolute", right: -3, bottom: -3, width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
+  walletMeta: { flex: 1 },
+  usernameText: { fontSize: 24, fontFamily: "Inter_800ExtraBold", marginBottom: 6 },
+  usernameInput: { fontSize: 20, fontFamily: "Inter_700Bold", borderWidth: 1, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 6 },
+  addressRow: { flexDirection: "row", alignItems: "center", gap: 10 },
+  addressText: { fontSize: 13, fontFamily: "Inter_600SemiBold", flex: 1 },
+  copyBtn: { width: 34, height: 34, borderRadius: 12, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  balanceLabel: { marginTop: 12, fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.9 },
+  balanceValue: { marginTop: 4, fontSize: 34, fontFamily: "Inter_900Black", letterSpacing: -1.1 },
+  avatarEditor: { marginTop: 12 },
+  avatarInput: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_500Medium", marginBottom: 10 },
+  miniAction: { borderWidth: 1, alignSelf: "flex-start", paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
+  miniActionText: { fontSize: 13, fontFamily: "Inter_700Bold" },
+  statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginBottom: 14 },
+  statCard: { width: "48.4%", borderWidth: 1, borderRadius: 20, padding: 14, minHeight: 96 },
+  statValue: { fontSize: 18, fontFamily: "Inter_800ExtraBold" },
+  statLabel: { marginTop: 8, fontSize: 12, fontFamily: "Inter_600SemiBold" },
+  statLine: { height: 3, width: 42, borderRadius: 999, marginTop: 12 },
+  heroCardWrap: { marginBottom: 14 },
+  heroCard: { borderWidth: 1, borderRadius: 24, overflow: "hidden", height: 300 },
   heroImage: { width: "100%", height: "100%" },
-  profileCard: { marginTop: -52, borderRadius: 24, borderWidth: 1, padding: 16, paddingTop: 0 },
-  avatarFloatWrap: { alignItems: "center", marginTop: -26, marginBottom: 12 },
-  avatarFloat: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: "center", justifyContent: "center" },
-  avatarText: { color: "#fff", fontFamily: "Inter_800ExtraBold", fontSize: 18 },
-  nameRow: { flexDirection: "row", alignItems: "center", gap: 10 },
-  displayName: { flex: 1, fontSize: 24, fontFamily: "Inter_800ExtraBold" },
-  heartBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  shareBtn: { width: 42, height: 42, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
-  statRow: { flexDirection: "row", gap: 10, marginTop: 14, flexWrap: "wrap" },
-  pill: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 14, paddingVertical: 12, borderRadius: 999 },
-  pillText: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  sectionHead: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginTop: 18, marginBottom: 12 },
+  heroOverlay: { position: "absolute", left: 16, right: 16, bottom: 16, backgroundColor: "rgba(8,8,8,0.72)", borderRadius: 18, padding: 14 },
+  heroTitle: { color: "#fff", fontSize: 24, fontFamily: "Inter_800ExtraBold" },
+  heroSub: { color: "rgba(255,255,255,0.75)", fontSize: 13, marginTop: 4, fontFamily: "Inter_500Medium" },
+  actionRow: { flexDirection: "row", gap: 12, marginBottom: 12 },
+  gradientBtn: { flex: 1, borderRadius: 18, paddingVertical: 16, alignItems: "center" },
+  gradientBtnText: { color: "#fff", fontSize: 16, fontFamily: "Inter_800ExtraBold" },
+  shareStatsBtn: { borderWidth: 1, borderRadius: 18, paddingVertical: 14, alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8, marginBottom: 18 },
+  shareStatsText: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  sectionHead: { marginBottom: 10 },
   sectionTitle: { fontSize: 22, fontFamily: "Inter_800ExtraBold" },
-  sectionAction: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  recentEmpty: { borderWidth: 1, borderRadius: 18, padding: 16 },
-  emptyText: { fontSize: 14, fontFamily: "Inter_500Medium" },
-  pactRow: { flexDirection: "row", alignItems: "center", gap: 12, borderWidth: 1, borderRadius: 18, padding: 14, marginBottom: 10 },
+  pactCard: { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, borderWidth: 1, marginBottom: 10 },
   pactIcon: { width: 42, height: 42, borderRadius: 14, alignItems: "center", justifyContent: "center" },
-  pactTextWrap: { flex: 1 },
-  pactTitle: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  pactSub: { fontSize: 12, fontFamily: "Inter_500Medium", marginTop: 2 },
-  pactEnd: { width: 34, height: 34, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  actionRow: { flexDirection: "row", gap: 12, marginTop: 14, marginBottom: 18 },
-  actionPrimary: { flex: 1, borderRadius: 18, paddingVertical: 16, alignItems: "center" },
-  actionPrimaryText: { color: "#fff", fontSize: 16, fontFamily: "Inter_700Bold" },
-  actionSecondary: { flex: 1, borderRadius: 18, paddingVertical: 16, alignItems: "center", borderWidth: 1 },
-  actionSecondaryText: { fontSize: 16, fontFamily: "Inter_700Bold" },
-  formCard: { borderWidth: 1, borderRadius: 20, padding: 16, marginBottom: 14 },
-  formTitle: { fontSize: 18, fontFamily: "Inter_800ExtraBold", marginBottom: 12 },
-  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 10, fontSize: 14, fontFamily: "Inter_500Medium" },
-  saveBtn: { borderRadius: 16, paddingVertical: 14, alignItems: "center", marginTop: 4 },
-  saveBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_700Bold" },
-  walletLine: { fontSize: 12, fontFamily: "Inter_500Medium", textTransform: "uppercase", letterSpacing: 0.8 },
-  walletValue: { marginTop: 6, fontSize: 14, fontFamily: "Inter_600SemiBold" },
-  smallBtn: { borderWidth: 1, borderRadius: 16, paddingVertical: 13, alignItems: "center", marginBottom: 10 },
-  smallBtnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  pactCopy: { flex: 1 },
+  pactTitle: { fontSize: 15, fontFamily: "Inter_700Bold" },
+  pactSub: { marginTop: 3, fontSize: 12, fontFamily: "Inter_500Medium" },
+  editCard: { borderWidth: 1, borderRadius: 22, padding: 16, marginBottom: 22 },
+  editTitle: { fontSize: 18, fontFamily: "Inter_800ExtraBold" },
+  editNote: { marginTop: 6, marginBottom: 12, fontSize: 13, fontFamily: "Inter_500Medium", lineHeight: 18 },
+  input: { borderWidth: 1, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, fontFamily: "Inter_500Medium", marginBottom: 10 },
+  rowBtns: { flexDirection: "row", gap: 12 },
+  saveBtn: { flex: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center" },
+  saveBtnText: { color: "#fff", fontSize: 15, fontFamily: "Inter_800ExtraBold" },
+  resetBtn: { width: 92, borderWidth: 1, borderRadius: 16, paddingVertical: 14, alignItems: "center" },
+  resetBtnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  bottomNav: { position: "absolute", left: 16, right: 16, bottom: 18, flexDirection: "row", justifyContent: "space-between", borderWidth: 1, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 10 },
+  navItem: { alignItems: "center", justifyContent: "center", gap: 6, flex: 1 },
+  navText: { fontSize: 11, fontFamily: "Inter_700Bold" },
 });
