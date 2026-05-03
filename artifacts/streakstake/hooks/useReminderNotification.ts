@@ -6,6 +6,48 @@ import { Pact } from "@/lib/types";
 
 const NOTIF_ID_KEY = "@ss_notif_id";
 const INVITE_ID_KEY = "@ss_invite_notif_id";
+const NOTIF_INBOX_KEY = "@ss_notification_inbox";
+
+export type NotificationItem = {
+  id: string;
+  title: string;
+  body: string;
+  createdAt: number;
+  read: boolean;
+};
+
+async function readInbox(): Promise<NotificationItem[]> {
+  try {
+    const raw = await AsyncStorage.getItem(NOTIF_INBOX_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeInbox(items: NotificationItem[]): Promise<void> {
+  try {
+    await AsyncStorage.setItem(NOTIF_INBOX_KEY, JSON.stringify(items.slice(0, 20)));
+  } catch {}
+}
+
+export async function getNotificationInbox(): Promise<NotificationItem[]> {
+  return readInbox();
+}
+
+export async function markNotificationInboxRead(id?: string): Promise<void> {
+  const inbox = await readInbox();
+  const next = id ? inbox.map((item) => (item.id === id ? { ...item, read: true } : item)) : inbox.map((item) => ({ ...item, read: true }));
+  await writeInbox(next);
+}
+
+async function pushNotificationItem(item: Omit<NotificationItem, "id" | "createdAt" | "read">): Promise<void> {
+  const inbox = await readInbox();
+  const next = [{ ...item, id: Math.random().toString(36).slice(2), createdAt: Date.now(), read: false }, ...inbox];
+  await writeInbox(next);
+}
 
 async function getNotifications() {
   if (Platform.OS === "web") return null;
@@ -44,6 +86,10 @@ export async function scheduleInviteNotification(params: {
       trigger: null,
     });
     await AsyncStorage.setItem(INVITE_ID_KEY, id);
+    await pushNotificationItem({
+      title: "Pact invite sent",
+      body: `${params.from} invited you to ${params.habit} for ${params.duration} days.`,
+    });
   } catch (e) {
     console.warn("scheduleInviteNotification failed:", e);
   }
@@ -66,6 +112,12 @@ export async function sendInviteResponseNotification(params: {
         sound: true,
       },
       trigger: null,
+    });
+    await pushNotificationItem({
+      title: params.accepted ? "Pact accepted" : "Pact rejected",
+      body: params.accepted
+        ? `${params.from} accepted your invite for ${params.habit}.`
+        : `${params.from} rejected your invite for ${params.habit}.`,
     });
   } catch (e) {
     console.warn("sendInviteResponseNotification failed:", e);

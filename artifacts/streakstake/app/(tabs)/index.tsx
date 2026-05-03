@@ -26,6 +26,7 @@ import Animated, {
 import { getSuddenDeath, isCheckedInToday, generateCoachingMessage } from "@/lib/pactEngine";
 import { useDailyTick } from "@/hooks/useDailyTick";
 import { TxHashLink } from "@/components/TxHashLink";
+import { getNotificationInbox, markNotificationInboxRead, NotificationItem } from "@/hooks/useReminderNotification";
 
 export default function HomeScreen() {
   const { wallet, pacts: allPacts, activity, simulateTick, pendingWin, dismissPendingWin } = usePacts();
@@ -36,6 +37,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const [refreshing, setRefreshing] = React.useState(false);
+  const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
+  const [showInbox, setShowInbox] = React.useState(false);
 
   const onRefresh = React.useCallback(async () => {
     setRefreshing(true);
@@ -48,6 +51,21 @@ export default function HomeScreen() {
     () => generateCoachingMessage(pacts, activity, wallet?.balance ?? 0),
     [pacts, activity, wallet?.balance]
   );
+  const unreadCount = notifications.filter((item) => !item.read).length;
+
+  React.useEffect(() => {
+    let mounted = true;
+    const load = async () => {
+      const inbox = await getNotificationInbox();
+      if (mounted) setNotifications(inbox);
+    };
+    load();
+    const id = setInterval(load, 4000);
+    return () => {
+      mounted = false;
+      clearInterval(id);
+    };
+  }, []);
 
   if (!wallet) {
     return <View style={[styles.container, { backgroundColor: colors.background }]} />;
@@ -94,7 +112,22 @@ export default function HomeScreen() {
               <Text style={[styles.logoSub, { color: colors.mutedForeground }]}>Money &gt; Streaks</Text>
             </View>
           </View>
-          <Text style={[styles.usernameGreet, { color: colors.mutedForeground }]}> {wallet.username} </Text>
+          <TouchableOpacity
+            onPress={async () => {
+              setShowInbox(true);
+              await markNotificationInboxRead();
+              setNotifications(await getNotificationInbox());
+            }}
+            activeOpacity={0.8}
+            style={[styles.bellBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
+          >
+            <Ionicons name="notifications-outline" size={18} color={colors.text} />
+            {unreadCount > 0 && (
+              <View style={[styles.bellBadge, { backgroundColor: colors.accent }]}>
+                <Text style={styles.bellBadgeText}>{unreadCount}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
         </View>
 
         <View style={styles.coachingRow}>
@@ -298,6 +331,29 @@ export default function HomeScreen() {
           )}
         </View>
       </ScrollView>
+      {showInbox && (
+        <View style={styles.inboxOverlay}>
+          <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1} onPress={() => setShowInbox(false)} />
+          <View style={[styles.inboxPanel, { backgroundColor: colors.background, borderColor: colors.border }]}>
+            <View style={styles.inboxHeader}>
+              <Text style={[styles.inboxTitle, { color: colors.text }]}>Notifications</Text>
+              <TouchableOpacity onPress={() => setShowInbox(false)}>
+                <Text style={[styles.inboxClose, { color: colors.mutedForeground }]}>Close</Text>
+              </TouchableOpacity>
+            </View>
+            {notifications.length === 0 ? (
+              <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>No notifications yet.</Text>
+            ) : (
+              notifications.map((item) => (
+                <View key={item.id} style={[styles.notifItem, { borderColor: colors.border, backgroundColor: item.read ? colors.card : colors.secondary }]}>
+                  <Text style={[styles.notifTitle, { color: colors.text }]}>{item.title}</Text>
+                  <Text style={[styles.notifBody, { color: colors.mutedForeground }]}>{item.body}</Text>
+                </View>
+              ))
+            )}
+          </View>
+        </View>
+      )}
     </View>
   );
 }
@@ -419,7 +475,9 @@ const styles = StyleSheet.create({
   logoMarkText: { fontSize: 15, fontFamily: "Inter_800ExtraBold", letterSpacing: 1 },
   logoTitle: { fontSize: 18, fontFamily: "Inter_700Bold", lineHeight: 20 },
   logoSub: { fontSize: 11, fontFamily: "Inter_500Medium", marginTop: 1, letterSpacing: 0.6 },
-  usernameGreet: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  bellBtn: { width: 40, height: 40, borderRadius: 14, borderWidth: 1, alignItems: "center", justifyContent: "center" },
+  bellBadge: { position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
+  bellBadgeText: { color: "#fff", fontSize: 10, fontFamily: "Inter_700Bold" },
   coachingRow: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingHorizontal: 20, marginBottom: 24 },
   coachingText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 19, fontStyle: "italic" },
   section: { marginBottom: 32 },
@@ -457,4 +515,12 @@ const styles = StyleSheet.create({
   archiveLink: { fontSize: 13, fontFamily: "Inter_500Medium" },
   emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", paddingHorizontal: 20 },
   sectionRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: 20 },
+  inboxOverlay: { position: "absolute", inset: 0, justifyContent: "flex-start" },
+  inboxPanel: { marginTop: 80, marginHorizontal: 16, borderRadius: 20, borderWidth: 1, padding: 16, gap: 12, maxHeight: 420 },
+  inboxHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  inboxTitle: { fontSize: 18, fontFamily: "Inter_700Bold" },
+  inboxClose: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  notifItem: { borderWidth: 1, borderRadius: 14, padding: 12, gap: 4 },
+  notifTitle: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  notifBody: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 18 },
 });
