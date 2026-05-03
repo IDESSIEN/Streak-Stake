@@ -24,7 +24,6 @@ import Animated, {
   withRepeat,
   withSequence,
   runOnJS,
-  Easing,
 } from "react-native-reanimated";
 import {
   getCountdownRisk,
@@ -88,6 +87,7 @@ export default function HomeScreen() {
   const [notifications, setNotifications] = React.useState<NotificationItem[]>([]);
   const [showInbox, setShowInbox] = React.useState(false);
   const [nowTick, setNowTick] = React.useState(Date.now());
+  const invitePulse = useSharedValue(1);
 
   React.useEffect(() => {
     const id = setInterval(() => setNowTick(Date.now()), 1000);
@@ -111,6 +111,25 @@ export default function HomeScreen() {
     const id = setInterval(load, 4000);
     return () => { mounted = false; clearInterval(id); };
   }, []);
+
+  React.useEffect(() => {
+    if (pendingInviteCount > 0) {
+      invitePulse.value = withRepeat(
+        withSequence(
+          withTiming(1.08, { duration: 700 }),
+          withTiming(1, { duration: 700 })
+        ),
+        -1,
+        true
+      );
+    } else {
+      invitePulse.value = withTiming(1, { duration: 180 });
+    }
+  }, [pendingInviteCount]);
+
+  const inviteBadgeStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: invitePulse.value }],
+  }));
 
   if (!wallet) {
     return <View style={[styles.container, { backgroundColor: colors.background }]} />;
@@ -189,9 +208,15 @@ export default function HomeScreen() {
             >
               <Ionicons name="notifications-outline" size={18} color={colors.text} />
               {totalBadge > 0 && (
-                <View style={[styles.bellBadge, { backgroundColor: pendingInviteCount > 0 ? colors.primary : colors.accent }]}>
+                <Animated.View
+                  style={[
+                    styles.bellBadge,
+                    inviteBadgeStyle,
+                    { backgroundColor: pendingInviteCount > 0 ? colors.primary : colors.accent },
+                  ]}
+                >
                   <Text style={styles.bellBadgeText}>{totalBadge}</Text>
-                </View>
+                </Animated.View>
               )}
             </TouchableOpacity>
           </View>
