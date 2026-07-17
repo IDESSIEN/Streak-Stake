@@ -17,3 +17,9 @@ id = "tMTtRX1AS6Uf3zhlcG8x3"
 uri = "file://LockIn-Development-Document.zip"
 type = "unspecified"
 title = "LockIn — Development Document (HTML)"
+
+[[outputs]]
+id = "jxBFTn_vf3hwz2iA2zq92"
+uri = "file://LockIn-Conversation-Transcript.md"
+type = "text"
+title = "LockIn — Full Build Conversation Transcript"
