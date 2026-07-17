@@ -124,7 +124,7 @@ export function MilestoneModal() {
     const moneyLine = totalEarned > 0
       ? `+${totalEarned.toFixed(2)} MON earned by holding ${partnerName} accountable.`
       : `Going head-to-head with ${partnerName} for real money.`;
-    return `${headlineLine}.\n${moneyLine}\n\nMoney > streaks. Built on StreakStake.`;
+    return `${headlineLine}.\n${moneyLine}\n\nMoney > streaks. Built on LockIn.`;
   };
 
   const showToast = (msg: string) => {
@@ -140,7 +140,7 @@ export function MilestoneModal() {
       try {
         const navAny = (typeof navigator !== "undefined" ? (navigator as any) : null);
         if (navAny && typeof navAny.share === "function") {
-          await navAny.share({ title: "StreakStake", text });
+          await navAny.share({ title: "LockIn", text });
           showToast("Shared");
           return;
         }

@@ -1,6 +1,6 @@
 kind = "mobile"
 previewPath = "/"
-title = "StreakStake"
+title = "LockIn"
 version = "1.0.0"
 id = "artifacts/streakstake"
 router = "expo-domain"

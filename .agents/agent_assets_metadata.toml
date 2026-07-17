@@ -11,3 +11,9 @@ id = "2kxVgT-6Vw_X-8Rscr-E3"
 uri = "file://StreakStake_App_Description.pdf"
 type = "pdf"
 title = "StreakStake — Comprehensive App Description"
+
+[[outputs]]
+id = "tMTtRX1AS6Uf3zhlcG8x3"
+uri = "file://LockIn-Development-Document.zip"
+type = "unspecified"
+title = "LockIn — Development Document (HTML)"

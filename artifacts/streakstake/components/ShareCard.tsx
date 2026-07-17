@@ -47,7 +47,7 @@ export function ShareCard({ pact, yourHits, partnerHits, settledDays, netMON }: 
       <View style={sc.headerRow}>
         <View style={sc.brandRow}>
           <View style={sc.brandDot} />
-          <Text style={sc.brandText}>StreakStake</Text>
+          <Text style={sc.brandText}>LockIn</Text>
         </View>
         <View style={[sc.statusBadge, { backgroundColor: statusColor + "22", borderColor: statusColor + "55" }]}>
           <View style={[sc.statusDot, { backgroundColor: statusColor }]} />
@@ -140,7 +140,7 @@ export function ShareCard({ pact, yourHits, partnerHits, settledDays, netMON }: 
         colors={["transparent", PRIMARY + "18"]}
         style={sc.footer}
       >
-        <Text style={sc.footerText}>streakstake.app</Text>
+        <Text style={sc.footerText}>lockin.app</Text>
         <View style={sc.footerDot} />
         <Text style={sc.footerText}>Monad</Text>
       </LinearGradient>

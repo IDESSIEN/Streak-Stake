@@ -232,7 +232,7 @@ function RestoreScreen({ colors, onBack, onSuccess }: RestoreScreenProps) {
         </TouchableOpacity>
 
         <Text style={[styles.footNote, { color: colors.mutedForeground }]}>
-          Recovery only works on this device if you previously used StreakStake here.
+          Recovery only works on this device if you previously used LockIn here.
         </Text>
       </ScrollView>
     </KeyboardAvoidingView>

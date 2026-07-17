@@ -42,7 +42,7 @@ export default function PactDetailScreen() {
     setSharing(true);
     try {
       if (Platform.OS === "web") {
-        const msg = `StreakStake Pact: "${pact.habit}" — Day ${pact.currentDay}/${pact.durationDays} vs ${pact.partnerName}. ${pact.stakePerDay} MON/day on Monad Testnet.`;
+        const msg = `LockIn Pact: "${pact.habit}" — Day ${pact.currentDay}/${pact.durationDays} vs ${pact.partnerName}. ${pact.stakePerDay} MON/day on Monad Testnet.`;
         await Share.share({ message: msg });
       } else {
         const uri = await captureRef(cardRef, { format: "png", quality: 1, result: "tmpfile" });
@@ -50,7 +50,7 @@ export default function PactDetailScreen() {
         if (canShare) {
           await Sharing.shareAsync(uri, { mimeType: "image/png", dialogTitle: "Share your pact stats" });
         } else {
-          const msg = `StreakStake Pact: "${pact.habit}" — Day ${pact.currentDay}/${pact.durationDays} vs ${pact.partnerName}. ${pact.stakePerDay} MON/day on Monad Testnet.`;
+          const msg = `LockIn Pact: "${pact.habit}" — Day ${pact.currentDay}/${pact.durationDays} vs ${pact.partnerName}. ${pact.stakePerDay} MON/day on Monad Testnet.`;
           await Share.share({ message: msg });
         }
       }
@@ -435,11 +435,11 @@ export default function PactDetailScreen() {
                 habit: pact.habit,
                 stake: pact.stakePerDay,
                 duration: pact.durationDays,
-                from: wallet?.username ?? "streakstake.user",
+                from: wallet?.username ?? "lockin.user",
                 partnerStake: pact.partnerStakePerDay,
                 verificationType: pact.verificationType,
               });
-              const msg = `Join my StreakStake pact: "${pact.habit}" for ${pact.durationDays} days at ${pact.stakePerDay} MON/day.\n\nAccept: ${inviteUrl}`;
+              const msg = `Join my LockIn pact: "${pact.habit}" for ${pact.durationDays} days at ${pact.stakePerDay} MON/day.\n\nAccept: ${inviteUrl}`;
               try {
                 await Share.share({ message: msg, url: Platform.OS === "ios" ? inviteUrl : undefined });
               } catch {}

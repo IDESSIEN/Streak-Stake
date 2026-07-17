@@ -37,7 +37,7 @@ export default function SuccessScreen() {
       verificationType: pact.verificationType,
     });
 
-    const message = `${wallet?.username ?? "Someone"} challenged you to "${pact.habit}" for ${pact.durationDays} days on StreakStake. ${pact.stakePerDay} MON/day on the line.\n\nAccept: ${inviteUrl}`;
+    const message = `${wallet?.username ?? "Someone"} challenged you to "${pact.habit}" for ${pact.durationDays} days on LockIn. ${pact.stakePerDay} MON/day on the line.\n\nAccept: ${inviteUrl}`;
 
     try {
       const result = await Share.share({ message, url: Platform.OS === "ios" ? inviteUrl : undefined });

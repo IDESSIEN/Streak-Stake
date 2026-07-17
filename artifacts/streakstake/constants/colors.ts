@@ -1,5 +1,5 @@
 /**
- * StreakStake design tokens — dark-first crypto habit tracker.
+ * LockIn design tokens — dark-first crypto habit tracker.
  * Background near-black (#080808), Monad purple (#836EF9) primary,
  * with fire/streak accent colors.
  */

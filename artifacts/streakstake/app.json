@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "StreakStake",
-    "slug": "streakstake",
+    "name": "LockIn",
+    "slug": "lockin",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "streakstake",
+    "scheme": "lockin",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
     "splash": {

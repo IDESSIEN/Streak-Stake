@@ -58,7 +58,7 @@ export type MilestoneEvent = {
 
 const MILESTONE_DAYS = [7, 14, 21, 30];
 const PactsContext = createContext<PactsContextType | null>(null);
-const STORAGE_KEY = "@streakstake_data";
+const STORAGE_KEY = "@lockin_data";
 
 export function PactsProvider({ children }: { children: ReactNode }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);

@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>LockIn — Development Document</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:Inter,system-ui,sans-serif;background:#09060f;color:#f0eeff;padding:0;font-size:14px;line-height:1.7}
+  .cover{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;background:linear-gradient(135deg,#120a1b 0%,#1a0e2e 100%);padding:60px 40px;text-align:center;page-break-after:always}
+  .brand{font-size:64px;font-weight:900;letter-spacing:-2px;background:linear-gradient(90deg,#836EF9,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .tagline{font-size:22px;color:#a78bfa;margin-top:12px;font-weight:600}
+  .cover-sub{font-size:15px;color:#9d8dc7;margin-top:24px;max-width:520px;line-height:1.8}
+  .cover-meta{margin-top:48px;font-size:12px;color:#5a4d7a;letter-spacing:1px;text-transform:uppercase}
+  .page{max-width:820px;margin:0 auto;padding:60px 48px}
+  h1{font-size:32px;font-weight:900;color:#f0eeff;margin-bottom:8px;margin-top:48px;padding-top:48px;border-top:1px solid #2a1f45}
+  h1:first-child{border-top:none;margin-top:0;padding-top:0}
+  h2{font-size:20px;font-weight:700;color:#a78bfa;margin:32px 0 10px}
+  h3{font-size:15px;font-weight:700;color:#c4b5fd;margin:22px 0 6px;text-transform:uppercase;letter-spacing:.8px}
+  p{margin-bottom:14px;color:#ccc0f0}
+  ul,ol{margin:10px 0 16px 22px;color:#ccc0f0}
+  li{margin-bottom:6px}
+  .prompt-block{background:#120a1b;border:1px solid #2a1f45;border-left:4px solid #836EF9;border-radius:10px;padding:18px 22px;margin:16px 0;font-family:monospace;font-size:13px;color:#c4b5fd;white-space:pre-wrap;line-height:1.7}
+  .chip{display:inline-block;background:#1e1035;border:1px solid #3b2d6b;border-radius:6px;padding:3px 10px;font-size:11px;color:#a78bfa;margin:3px 3px 3px 0;font-weight:600}
+  .rec-card{background:#120a1b;border:1px solid #2a1f45;border-radius:12px;padding:18px 22px;margin:14px 0}
+  .rec-title{font-size:15px;font-weight:700;color:#f0eeff;margin-bottom:6px}
+  .rec-body{font-size:13px;color:#9d8dc7;line-height:1.7}
+  .divider{height:1px;background:linear-gradient(90deg,transparent,#2a1f45,transparent);margin:40px 0}
+  .toc a{color:#a78bfa;text-decoration:none;display:block;padding:6px 0;border-bottom:1px solid #1a1030;font-size:14px}
+  .toc a:hover{color:#c4b5fd}
+  .toc-num{color:#5a4d7a;margin-right:12px;font-variant-numeric:tabular-nums}
+  .highlight{color:#a78bfa;font-weight:700}
+  @media print{
+    body{background:#fff;color:#111}
+    .cover{background:#f5f0ff;page-break-after:always}
+    .brand{-webkit-text-fill-color:#6d28d9}
+    .prompt-block{background:#f8f5ff;border-color:#ddd6fe;color:#4c1d95}
+    h1,h2,h3{color:#1e1b4b}
+    p,li,ol,ul{color:#374151}
+    .rec-card{background:#faf7ff;border-color:#ddd6fe}
+    .rec-body{color:#374151}
+  }
+</style>
+</head>
+<body>
+
+<div class="cover">
+  <div class="brand">LockIn</div>
+  <div class="tagline">Money &gt; Streaks</div>
+  <div class="cover-sub">
+    A crypto-native habit accountability app built on Expo SDK 54.<br/>
+    Stake MON tokens against a partner — miss a day, they earn your stake.
+  </div>
+  <div class="cover-meta">Development Record &bull; July 2026 &bull; Built with Replit Agent</div>
+</div>
+
+<div class="page">
+
+<h1>Table of Contents</h1>
+<div class="toc">
+  <a href="#s1"><span class="toc-num">01</span> Project Overview &amp; Vision</a>
+  <a href="#s2"><span class="toc-num">02</span> Development Prompts (Chronological)</a>
+  <a href="#s3"><span class="toc-num">03</span> Technical Architecture</a>
+  <a href="#s4"><span class="toc-num">04</span> Technical Recommendations</a>
+  <a href="#s5"><span class="toc-num">05</span> Master Rebuild Prompt</a>
+</div>
+
+<div class="divider"></div>
+
+<!-- ─────────────────────────────────────────────── -->
+<h1 id="s1">01 — Project Overview &amp; Vision</h1>
+
+<h2>What is LockIn?</h2>
+<p>
+  LockIn is a <span class="highlight">crypto-native habit accountability</span> app where two users stake real MON tokens
+  (Monad Testnet) against each other on a shared daily habit. Miss a day — your partner earns your stake.
+  Complete every day — you earn theirs. The financial stake transforms passive habit tracking into a real-money accountability
+  game between people who know each other.
+</p>
+
+<h2>Core Feature Set</h2>
+<ul>
+  <li><strong>Pacts</strong> — bilateral habit contracts with MON staked per day for a fixed duration</li>
+  <li><strong>Daily Check-in</strong> — one tap per pact per day; missed check-ins trigger partner payouts</li>
+  <li><strong>Cross-device Invite System</strong> — send pact invites by username; persisted in a shared Postgres backend</li>
+  <li><strong>Streak &amp; Risk Engine</strong> — dynamic urgency: sudden-death mode, streak intensity levels, midnight countdown</li>
+  <li><strong>Activity Feed</strong> — on-chain-style activity log with shareable tx-hash links</li>
+  <li><strong>Milestone Celebrations</strong> — animated modal at days 7, 14, 21, 30 with share card</li>
+  <li><strong>Win Banner</strong> — partner-miss events trigger a real-money win alert</li>
+  <li><strong>Wallet Management</strong> — deposit / withdraw MON, mnemonic phrase backup &amp; restore</li>
+  <li><strong>Onboarding</strong> — first-run wallet generation, recovery flow, first-use hint overlay</li>
+  <li><strong>Dark Premium UI</strong> — Inter font stack, gradient accents, Reanimated animations, Haptics</li>
+  <li><strong>Notification Inbox</strong> — in-app notification tray for invites and responses</li>
+  <li><strong>Theme Toggle</strong> — Light / Dark mode stored in AsyncStorage</li>
+</ul>
+
+<h2>Stack at a Glance</h2>
+<div>
+  <span class="chip">Expo SDK 54</span>
+  <span class="chip">expo-router v6</span>
+  <span class="chip">React Native</span>
+  <span class="chip">TypeScript</span>
+  <span class="chip">pnpm workspaces</span>
+  <span class="chip">Express 5 API</span>
+  <span class="chip">PostgreSQL + Drizzle ORM</span>
+  <span class="chip">Reanimated 3</span>
+  <span class="chip">expo-haptics</span>
+  <span class="chip">AsyncStorage</span>
+  <span class="chip">Monad Testnet (MON)</span>
+</div>
+
+<div class="divider"></div>
+
+<!-- ─────────────────────────────────────────────── -->
+<h1 id="s2">02 — Development Prompts (Chronological)</h1>
+<p>Every prompt below was sent to Replit Agent and produced a working increment of the application.</p>
+
+<h3>Prompt 1 — Initial App Scaffold</h3>
+<div class="prompt-block">Build a crypto-native habit/streak app called StreakStake using Expo SDK 54. Dark premium UI. Users stake MON tokens (Monad Testnet) against a partner on a shared daily habit. Miss a day — partner earns your stake. Use expo-router, Inter font, Reanimated animations, and Haptics. Include a wallet system, pacts (bilateral habit contracts), daily check-in, streak engine, and an activity feed.</div>
+
+<h3>Prompt 2 — Cross-device Pact Invites via Shared Backend</h3>
+<div class="prompt-block">Add shared invite persistence with Postgres/Drizzle and API routes under /api/invites so that pact invites are cross-device. The Expo client should poll/sync invites via the backend every 12 seconds using the recipient's username as the key.</div>
+
+<h3>Prompt 3 — Fix Runtime Crashes</h3>
+<div class="prompt-block">Fix multiple runtime crashes: make the fallback/not-found/root shell safer, and correct a HomeScreen hook-order crash ("Rendered more hooks than during the previous render").</div>
+
+<h3>Prompt 4 — Revert ENS/EVM Invite Search</h3>
+<div class="prompt-block">Undo the EVM/ENS support added to the invite partner search. Revert the invite/partner search copy back to username-only.</div>
+
+<h3>Prompt 5 — First-run Onboarding Hint Overlay</h3>
+<div class="prompt-block">Implement a first-run onboarding hint overlay on the home screen. Store a hasSeenHomeHint flag in PactsContext backed by AsyncStorage. Show the overlay only on the user's very first session after completing onboarding.</div>
+
+<h3>Prompt 6 — Move Send Pact Invites to Create Section</h3>
+<div class="prompt-block">Move the Send Pact Invites feature from the Profile tab to the Create section. Keep the send action and the full invite modal intact.</div>
+
+<h3>Prompt 7 — Fix Modal Not Defined Error</h3>
+<div class="prompt-block">Fix this error — Something went wrong. Error: Modal is not defined in the Profile screen.</div>
+
+<h3>Prompt 8 — Fix Invite Delivery (Backend-first)</h3>
+<div class="prompt-block">The Pact Invites to other usernames only pop up on my Notifications and not to the target user. Fix that.</div>
+
+<h3>Prompt 9 — "Hang Tight" Post-send Banner</h3>
+<div class="prompt-block">Add a fancy "Hang tight, your Partner is coming through" message after sending the pact invite.</div>
+
+<h3>Prompt 10 — Rename App to LockIn + PDF</h3>
+<div class="prompt-block">Change the name of the application from Streak Stake to LockIn and generate a PDF document detailed with all the prompts used in developing this application from beginning to the current level. Also add technical recommendations to the application and most importantly a good prompt that can be copied and pasted to rebuild this application as LockIn all in the PDF document.</div>
+
+<div class="divider"></div>
+
+<!-- ─────────────────────────────────────────────── -->
+<h1 id="s3">03 — Technical Architecture</h1>
+
+<h2>Monorepo Structure</h2>
+<pre class="prompt-block">workspace/
+├── artifacts/
+│   ├── streakstake/        ← Expo mobile app (LockIn)
+│   │   ├── app/            ← expo-router file-based routes
+│   │   │   ├── (tabs)/     ← Home, Create, Ranks, Profile tabs
+│   │   │   ├── create/     ← Pact creation wizard
+│   │   │   ├── pact/       ← Pact detail [id].tsx
+│   │   │   ├── onboarding  ← First-run wallet generation
+│   │   │   └── _layout.tsx ← Root layout + splash + providers
+│   │   ├── lib/
+│   │   │   ├── PactsContext.tsx   ← Global state (wallet, pacts, invites)
+│   │   │   ├── pactEngine.ts      ← Streak / risk / P&amp;L logic
+│   │   │   ├── inviteApi.ts       ← Backend API client
+│   │   │   ├── mnemonic.ts        ← Wallet backup / restore
+│   │   │   └── types.ts           ← Shared TypeScript types
+│   │   ├── components/     ← ShareCard, MilestoneModal, WinBanner…
+│   │   └── hooks/          ← useColors, useDailyTick, useReminderNotification
+│   └── api-server/         ← Express 5 backend
+│       └── src/
+│           ├── routes/
+│           │   └── invites.ts   ← POST/GET/PATCH /api/invites
+│           └── app.ts
+└── lib/
+    └── db/                 ← Drizzle ORM schema + migrations
+        └── schema.ts       ← pactInvitesTable</pre>
+
+<h2>Data Flow</h2>
+<ul>
+  <li><strong>Local state</strong> — PactsContext holds wallet, pacts, activity, invites, settings in memory and persists to AsyncStorage on every mutation.</li>
+  <li><strong>Cross-device invites</strong> — On send, the invite is POSTed to <code>/api/invites</code> first; only on HTTP 201 does it get written to local state. The recipient's device polls <code>GET /api/invites?toName=username</code> every 12 seconds and merges new rows.</li>
+  <li><strong>Pact engine</strong> — Pure functions in <code>pactEngine.ts</code> compute streak intensity, risk level, sudden-death status, partner P&amp;L, and coaching messages. <code>simulateTick()</code> advances game state and triggers win events.</li>
+</ul>
+
+<div class="divider"></div>
+
+<!-- ─────────────────────────────────────────────── -->
+<h1 id="s4">04 — Technical Recommendations</h1>
+
+<div class="rec-card">
+  <div class="rec-title">🔗 1. On-chain Smart Contract Integration</div>
+  <div class="rec-body">
+    Replace the simulated stake/payout ledger with actual Monad smart contracts.
+    Deploy a <code>PactFactory</code> contract: on <code>createPact()</code> both parties call <code>approve()</code> + <code>deposit()</code>;
+    on <code>checkIn()</code> the contract records the event; at pact end it auto-distributes funds.
+    Use <code>viem</code> or <code>ethers.js</code> from the Expo app, scoped behind an EIP-1193 wallet adapter.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">🔐 2. Real Wallet Authentication</div>
+  <div class="rec-body">
+    Replace the current pseudo-wallet (random address + mnemonic) with <strong>Privy</strong> or <strong>Dynamic.xyz</strong> embedded wallet SDK.
+    These provide social login → wallet creation without the user managing seed phrases, while still giving a real on-chain address.
+    Alternatively integrate WalletConnect for users with existing wallets.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">📣 3. Push Notifications via Expo Notification Service</div>
+  <div class="rec-body">
+    Register Expo Push Tokens on the API server (<code>POST /api/push-tokens</code>).
+    When a new invite is saved, immediately push a notification to the recipient's token instead of waiting for the 12-second poll.
+    This makes invite delivery feel instant across devices.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">🧪 4. Check-in Verification</div>
+  <div class="rec-body">
+    Add optional proof-of-habit: photo upload (stored in Replit Object Storage), GPS check-in for location-based habits,
+    or wearable data (Apple Health / Google Fit via expo-health).
+    The pact creator selects a verification type at creation time; the engine enforces it before accepting a check-in.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">👥 5. Public Leaderboard &amp; Social Graph</div>
+  <div class="rec-body">
+    Move the leaderboard from local mock data to a real server-side leaderboard table.
+    Add a Friends system: users can follow each other, see each other's public streaks, and challenge friends directly from their profile page.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">🛡️ 6. Backend Auth &amp; Rate Limiting</div>
+  <div class="rec-body">
+    The current API is unauthenticated. Add JWT session tokens (or use Replit Auth) so only the genuine user can write
+    invites from their wallet address. Add rate limiting via <code>express-rate-limit</code> to prevent invite spam.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">⚡ 7. Real-time WebSocket Feed</div>
+  <div class="rec-body">
+    Replace the 12-second polling interval with a WebSocket connection (Socket.io or native WS).
+    Emit <code>invite:new</code>, <code>checkin:done</code>, and <code>pact:settled</code> events so every connected device
+    sees updates in under a second.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">🧩 8. Pact Templates as NFT Badges</div>
+  <div class="rec-body">
+    When a pact is completed with a perfect check-in record, mint a completion badge NFT (ERC-1155)
+    to both participants' wallets as a gasless meta-transaction on Monad.
+    Display the badge collection on the Profile screen.
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">📱 9. iOS &amp; Android App Store Submission</div>
+  <div class="rec-body">
+    Run <code>eas build --platform all</code> with Expo Application Services.
+    Configure <code>eas.json</code> for production builds.
+    Add app store metadata, screenshots, and privacy policy before submission.
+    Enable Hermes engine (already set in app.json) and new arch (<code>newArchEnabled: true</code>).
+  </div>
+</div>
+
+<div class="rec-card">
+  <div class="rec-title">🗄️ 10. Database Migrations &amp; Environments</div>
+  <div class="rec-body">
+    Use <code>drizzle-kit migrate</code> for schema versioning instead of <code>push</code>.
+    Maintain separate dev / staging / production databases.
+    Add a <code>users</code> table for persistent username → wallet address mapping so usernames are globally unique and invite
+    targeting is reliable across device resets.
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ─────────────────────────────────────────────── -->
+<h1 id="s5">05 — Master Rebuild Prompt</h1>
+
+<p>Copy and paste the following prompt to Replit Agent to rebuild LockIn from scratch:</p>
+
+<div class="prompt-block">Build a crypto-native mobile habit accountability app called LockIn using Expo SDK 54, expo-router v6, TypeScript, and a pnpm monorepo. The UI must be dark and premium — deep purple palette (#836EF9 primary, #C084FC accent, #080616 background), Inter font (400/500/600/700/800/900 weights via expo-font), Reanimated 3 animations, and expo-haptics feedback throughout.
+
+CORE CONCEPT
+Two users stake real MON tokens (Monad Testnet) against each other on a shared daily habit. Miss a day — your partner earns your stake. Complete every day — you earn theirs. The app uses a simulated wallet system (not live on-chain) for the MVP.
+
+MONOREPO STRUCTURE
+- artifacts/streakstake  ← Expo mobile app
+- artifacts/api-server   ← Express 5 REST API (TypeScript)
+- lib/db                 ← Drizzle ORM + PostgreSQL schema
+
+FEATURES TO BUILD
+
+1. WALLET &amp; ONBOARDING
+   - Auto-generate a wallet address + username on first launch
+   - Mnemonic phrase backup (12 words) stored via AsyncStorage
+   - Wallet restore flow from phrase
+   - Starting balance of 5.0 MON
+   - First-run hint overlay (shown once, dismissed + persisted)
+
+2. PACTS (Bilateral Habit Contracts)
+   - Create a pact: pick a habit, set MON/day stake, set duration (days), pick a partner
+   - Pact templates (10+) with preset habits, stake, duration, and tint color
+   - Pact status: active / archived
+   - Daily check-in per pact (one tap, haptic feedback, animated confirmation)
+   - Sudden-death mode: if either party has 0 balance, pact ends immediately
+   - Milestone celebrations at days 7, 14, 21, 30 (animated modal + share)
+   - Archive completed or abandoned pacts
+   - Shareable pact card (screenshot + share sheet on native, clipboard on web)
+
+3. STREAK &amp; RISK ENGINE (pactEngine.ts — pure functions)
+   - getStreakIntensity(days) → "cold" | "warm" | "hot" | "inferno"
+   - getCountdownRisk(hoursLeft) → "safe" | "moderate" | "danger" | "critical"
+   - getSuddenDeath(pact) → { active: boolean, reason: string }
+   - getMillisUntilMidnight() — live countdown in UI
+   - isCheckedInToday(pact) — based on UTC date
+   - computePactPnL(pact, activity) — net MON earned/lost
+   - generateCoachingMessage(pacts, activity, balance) — motivational copy
+
+4. CROSS-DEVICE INVITE SYSTEM
+   - Send pact invite by recipient username (not address)
+   - Invites stored in Postgres via API: POST /api/invites, GET /api/invites?toName=username, PATCH /api/invites/:id
+   - Expo client polls GET /api/invites every 12 seconds for incoming invites
+   - Invite is sent to backend FIRST; local state only updates on HTTP 201 success
+   - Accept invite → creates a real active pact, marks invite accepted on backend
+   - Reject invite → marks rejected on backend
+   - In-app notification inbox for invite events
+   - "Hang tight, your Partner is coming through" success banner after send
+
+5. ACTIVITY FEED &amp; WALLET
+   - Activity events: pact_created, check_in, partner_missed, milestone, deposit, withdraw
+   - Each event has an optional fake tx hash shown as a link (Monad testnet explorer)
+   - Deposit / Withdraw modals on Profile tab
+   - Balance updated on every pact tick
+
+6. HOME SCREEN (app/(tabs)/index.tsx)
+   - Hero card showing the most urgent active pact (sudden-death &gt; unchecked)
+   - Live midnight countdown with risk color
+   - Streak intensity ring / indicator
+   - Pacts list with progress bars, check-in CTA, and status chips
+   - Activity feed section
+   - Tool shortcuts row (Leaderboard, Invite, Stats)
+   - Coach message card (italic, motivational)
+   - Notification bell with unread badge, slide-in inbox panel
+   - Invite accept/reject inline in inbox
+   - Pull-to-refresh triggers simulateTick()
+
+7. CREATE TAB (app/(tabs)/create/index.tsx → create/partner → create/stake → create/success)
+   - Step 1: Pick habit (template cards horizontal scroll OR custom text input)
+   - Step 2: Partner search by username
+   - Step 3: Set stake/day and duration
+   - Step 4: Success screen with shareable invite link
+   - "Send Pact Invite" button opens modal to invite someone directly by username with habit + MON/day + days fields
+
+8. PROFILE TAB
+   - Avatar (pick from device or URL), editable username
+   - Stats grid: completed check-ins, longest streak, net MON, win rate
+   - Deposit / Withdraw action buttons
+   - Share Stats button
+   - Activity history (last 6 events)
+   - Settings: default check-in time, Light/Dark theme toggle
+   - Reset Profile + Delete Account (local only)
+
+9. RANKS TAB
+   - Leaderboard table with rank, avatar, name, streak, MON earned
+   - Simulated entries + real user entry injected
+
+10. GLOBAL STATE (lib/PactsContext.tsx)
+    - React Context + hooks
+    - Persisted to AsyncStorage key "@lockin_data"
+    - Fields: wallet, pacts, activity, leaderboard, invites, hasSeenOnboarding, hasSeenHomeHint, themeMode
+    - simulateTick() runs once on mount if pacts exist (min 8 second debounce)
+    - Poll backend for invites every 12 seconds when wallet exists
+
+11. UX POLISH
+    - Splash screen with animated LI monogram + "LockIn" title + "Money > Streaks" subtitle
+    - Win Banner slides in when partner misses a day (real money earned)
+    - Milestone Modal with confetti-style animation at streak milestones
+    - ErrorFallback component (no hooks, static palette safe)
+    - +not-found screen (static palette safe)
+    - All screens use useSafeAreaInsets()
+    - Dark/Light theme via useColors() hook reading from context
+
+API SERVER (artifacts/api-server)
+- Express 5 + pino logger + CORS + express.json()
+- Routes mounted at /api
+- GET /api/healthz
+- POST /api/invites — insert invite row, normalise toName to lowercase
+- GET /api/invites?toName=x — return pending invites for recipient
+- PATCH /api/invites/:id — update status to accepted/rejected with respondedAt timestamp
+- onConflictDoNothing() so duplicate POSTs are safe
+
+DATABASE (lib/db)
+- Drizzle ORM + PostgreSQL
+- pactInvitesTable: id (text PK), fromAddress, fromName, toName, habit, stakePerDay (integer), durationDays (integer), status (text default 'pending'), sentAt (timestamp default now()), respondedAt (timestamp nullable)
+
+APP NAME: LockIn
+STORAGE KEY: @lockin_data
+DEEP LINK SCHEME: lockin
+BRAND COLORS: primary #836EF9, accent #C084FC, background #080616, card #120a1b
+FONTS: Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Inter_800ExtraBold, Inter_900Black</div>
+
+</div><!-- /page -->
+
+</body>
+</html>

@@ -171,7 +171,7 @@ export default function HomeScreen() {
         <View style={[styles.hintOverlay, { backgroundColor: "rgba(8, 6, 16, 0.82)" }]}>
           <View style={[styles.hintCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.hintKicker, { color: colors.primary }]}>WELCOME</Text>
-            <Text style={[styles.hintTitle, { color: colors.text }]}>Here&apos;s how to use StreakStake</Text>
+            <Text style={[styles.hintTitle, { color: colors.text }]}>Here&apos;s how to use LockIn</Text>
             <Text style={[styles.hintBody, { color: colors.mutedForeground }]}>
               1. Create a pact from the Create tab{"\n"}
               2. Check in daily to protect your MON{"\n"}
@@ -460,7 +460,7 @@ export default function HomeScreen() {
                         <TouchableOpacity
                           onPress={async () => {
                             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                            await Share.share({ message: `${act.message} — StreakStake` });
+                            await Share.share({ message: `${act.message} — LockIn` });
                           }}
                           style={[styles.shareBtn, { borderColor: colors.border }]}
                         >

@@ -54,9 +54,9 @@ function LaunchOverlay() {
       />
       <Animated.View style={[styles.launchCard, { transform: [{ scale }, { translateY: rise }] }]}>
         <View style={[styles.launchMark, { backgroundColor: colors.primary + "18", borderColor: colors.primary + "40" }]}>
-          <Text style={[styles.launchMarkText, { color: colors.primary }]}>SS</Text>
+          <Text style={[styles.launchMarkText, { color: colors.primary }]}>LI</Text>
         </View>
-        <Text style={[styles.launchTitle, { color: colors.text }]}>StreakStake</Text>
+        <Text style={[styles.launchTitle, { color: colors.text }]}>LockIn</Text>
         <Text style={[styles.launchSub, { color: colors.mutedForeground }]}>Money &gt; Streaks</Text>
       </Animated.View>
     </View>
